@@ -1,57 +1,43 @@
 #!/bin/bash
 
 # Build script for codex-switch
-# This script builds the application for multiple platforms
-
 set -e
 
-BINARY_NAME="codex-switch"
-VERSION=${VERSION:-$(git describe --tags --always 2>/dev/null || echo "dev")}
-BUILD_DIR="dist"
+echo "Building codex-switch for multiple platforms..."
 
-# Platform configurations
-declare -a PLATFORMS=(
-    "darwin/amd64"
-    "darwin/arm64" 
-    "linux/amd64"
-    "linux/arm64"
-    "linux/arm"
-    "windows/amd64"
-    "windows/arm64"
+# 创建bin目录
+mkdir -p bin
+
+# 构建配置
+PLATFORMS=(
+  "darwin/amd64"
+  "darwin/arm64"
+  "linux/amd64"
+  "linux/arm64"
+  "windows/amd64"
 )
 
-echo "Building $BINARY_NAME version $VERSION..."
-
-# Create build directory
-mkdir -p $BUILD_DIR
-
-# Clean previous builds
-rm -f $BUILD_DIR/*
-
-# Build for each platform
+# 构建每个平台
 for platform in "${PLATFORMS[@]}"; do
-    IFS='/' read -r GOOS GOARCH <<< "$platform"
-    
-    output_name="$BINARY_NAME-$GOOS-$GOARCH"
-    if [ "$GOOS" = "windows" ]; then
-        output_name="$output_name.exe"
-    fi
-    
-    echo "Building for $GOOS/$GOARCH..."
-    
-    env GOOS=$GOOS GOARCH=$GOARCH CGO_ENABLED=0 go build \
-        -ldflags="-s -w -X main.version=$VERSION" \
-        -o "$BUILD_DIR/$output_name" \
-        .
-    
-    if [ $? -eq 0 ]; then
-        echo "✓ Successfully built $output_name"
-    else
-        echo "✗ Failed to build $output_name"
-        exit 1
-    fi
+  IFS='/' read -r GOOS GOARCH <<< "$platform"
+  
+  echo "Building for $GOOS/$GOARCH..."
+  
+  # 设置输出文件名
+  if [ "$GOOS" = "windows" ]; then
+    output="bin/codex-switch-$GOOS-$GOARCH.exe"
+  else
+    output="bin/codex-switch-$GOOS-$GOARCH"
+  fi
+  
+  # 构建
+  GOOS=$GOOS GOARCH=$GOARCH go build -ldflags="-s -w" -o "$output" .
+  
+  echo "✓ Built $output"
 done
 
 echo ""
-echo "Build complete! Binaries available in $BUILD_DIR/"
-ls -la $BUILD_DIR/
+echo "✓ All builds completed successfully!"
+echo ""
+echo "Binary files:"
+ls -la bin/

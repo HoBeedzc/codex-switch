@@ -8,9 +8,10 @@
   },
   "scripts": {
     "postinstall": "node scripts/install.js",
-    "preuninstall": "node scripts/uninstall.js",
-    "build": "node scripts/build.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "npm run build:go",
+    "build:go": "bash scripts/build.sh",
+    "test": "go test ./...",
+    "clean": "rm -rf bin/"
   },
   "keywords": [
     "codex",

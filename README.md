@@ -265,10 +265,10 @@ codex-switch init
 
 ## Configuration
 
-Codex Switch stores configurations in `~/.codex/` with the following structure:
+Codex Switch stores configurations in `~/.codex-switch/` with the following structure:
 
 ```
-~/.codex/
+~/.codex-switch/
 ├── profiles/           # Profile configurations (.yaml files)
 ├── templates/          # Configuration templates
 ├── backups/           # Automatic backups
@@ -416,7 +416,7 @@ codex-switch list --verbose
 3. **Permission errors**
    ```bash
    # Check directory permissions
-   ls -la ~/.codex/
+   ls -la ~/.codex-switch/
    
    # Reinitialize if needed
    codex-switch init

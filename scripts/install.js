@@ -1,126 +1,89 @@
 #!/usr/bin/env node
 
+const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execSync } = require('child_process');
 
-const BINARY_NAME = 'codex-switch';
-const VERSION = require('../package.json').version;
+// 获取平台和架构信息
+const platform = os.platform();
+const arch = os.arch();
 
-// Platform mappings
-const PLATFORMS = {
+// 平台映射
+const platformMap = {
   'darwin': 'darwin',
   'linux': 'linux',
   'win32': 'windows'
 };
 
-const ARCHITECTURES = {
+const archMap = {
   'x64': 'amd64',
-  'arm64': 'arm64',
-  'arm': 'arm'
+  'arm64': 'arm64'
 };
 
-function getPlatform() {
-  const platform = PLATFORMS[os.platform()];
-  if (!platform) {
-    throw new Error(`Unsupported platform: ${os.platform()}`);
-  }
-  return platform;
+// 获取目标平台
+const targetPlatform = platformMap[platform];
+const targetArch = archMap[arch];
+
+if (!targetPlatform || !targetArch) {
+  console.error(`Unsupported platform: ${platform}-${arch}`);
+  process.exit(1);
 }
 
-function getArchitecture() {
-  const arch = ARCHITECTURES[os.arch()];
-  if (!arch) {
-    throw new Error(`Unsupported architecture: ${os.arch()}`);
-  }
-  return arch;
-}
+// 构建二进制文件名
+const binaryName = platform === 'win32' ? 'codex-switch.exe' : 'codex-switch';
+const sourceBinary = `codex-switch-${targetPlatform}-${targetArch}${platform === 'win32' ? '.exe' : ''}`;
 
-function getBinaryName() {
-  const platform = getPlatform();
-  const arch = getArchitecture();
-  const extension = platform === 'windows' ? '.exe' : '';
-  return `${BINARY_NAME}-${platform}-${arch}${extension}`;
-}
+// 路径设置
+const binDir = path.join(__dirname, '..', 'bin');
+const sourcePath = path.join(binDir, sourceBinary);
+const targetPath = path.join(binDir, binaryName);
 
-function getDownloadUrl() {
-  const binaryName = getBinaryName();
-  return `https://github.com/hobee/codex-switch/releases/download/v${VERSION}/${binaryName}`;
-}
-
-function downloadBinary() {
-  const binDir = path.join(__dirname, '..', 'bin');
-  const binaryName = getBinaryName();
-  const downloadUrl = getDownloadUrl();
-  const targetPath = path.join(binDir, BINARY_NAME + (getPlatform() === 'windows' ? '.exe' : ''));
-
-  console.log(`Installing ${BINARY_NAME} v${VERSION}...`);
-  console.log(`Platform: ${getPlatform()}-${getArchitecture()}`);
-
-  // Create bin directory if it doesn't exist
-  if (!fs.existsSync(binDir)) {
-    fs.mkdirSync(binDir, { recursive: true });
-  }
-
-  try {
-    // Try to download from GitHub releases
-    console.log(`Downloading from: ${downloadUrl}`);
-    execSync(`curl -L -o "${targetPath}" "${downloadUrl}"`, { stdio: 'inherit' });
-    
-    // Make binary executable on Unix-like systems
-    if (getPlatform() !== 'windows') {
-      fs.chmodSync(targetPath, '755');
-    }
-    
-    console.log(`✓ ${BINARY_NAME} installed successfully!`);
-    console.log(`You can now use: ${BINARY_NAME} --help`);
-    
-  } catch (error) {
-    console.error('Failed to download binary from GitHub releases.');
-    console.error('This might be a pre-release version or the release assets are not available yet.');
-    console.error('');
-    console.error('Alternative installation methods:');
-    console.error('1. Build from source:');
-    console.error('   git clone https://github.com/hobee/codex-switch.git');
-    console.error('   cd codex-switch');
-    console.error('   go build -o codex-switch');
-    console.error('');
-    console.error('2. Download manually from:');
-    console.error('   https://github.com/hobee/codex-switch/releases');
-    
-    // Try to build from source if Go is available and we're in development
-    if (fs.existsSync(path.join(__dirname, '..', 'go.mod'))) {
-      console.log('');
-      console.log('Attempting to build from source...');
-      try {
-        const cwd = path.join(__dirname, '..');
-        execSync(`go build -o "${targetPath}" .`, { cwd, stdio: 'inherit' });
-        
-        // Make binary executable on Unix-like systems
-        if (getPlatform() !== 'windows') {
-          fs.chmodSync(targetPath, '755');
-        }
-        
-        console.log(`✓ ${BINARY_NAME} built from source successfully!`);
-        return;
-        
-      } catch (buildError) {
-        console.error('Failed to build from source. Please install Go and try again.');
-      }
-    }
-    
+try {
+  // 检查源文件是否存在
+  if (!fs.existsSync(sourcePath)) {
+    console.error(`Binary not found: ${sourcePath}`);
+    console.error('This package may not support your platform.');
     process.exit(1);
   }
+
+  // 复制并重命名二进制文件
+  fs.copyFileSync(sourcePath, targetPath);
+
+  // 设置执行权限 (Unix系统)
+  if (platform !== 'win32') {
+    fs.chmodSync(targetPath, 0o755);
+  }
+
+  console.log('✓ codex-switch installed successfully!');
+  console.log('');
+  console.log('Usage:');
+  console.log('Configuration Management:');
+  console.log('  codex-switch list                # List all configurations');
+  console.log('  codex-switch new <name>          # Create new configuration');
+  console.log('  codex-switch use <name>          # Switch to configuration');
+  console.log('  codex-switch use -p              # Switch to previous configuration');
+  console.log('  codex-switch current             # Show current configuration');
+  console.log('  codex-switch view <name>         # View configuration content');
+  console.log('  codex-switch edit <name>         # Edit configuration content');
+  console.log('');
+  console.log('Configuration Operations:');
+  console.log('  codex-switch cp <src> <dest>     # Copy configuration');
+  console.log('  codex-switch mv <old> <new>      # Rename/move configuration');
+  console.log('  codex-switch rm <name>           # Delete configuration');
+  console.log('');
+  console.log('Import/Export:');
+  console.log('  codex-switch export <name> -o file.ccx    # Export configuration');
+  console.log('  codex-switch export --all -o file.ccx     # Export all configurations');
+  console.log('  codex-switch import file.ccx               # Import configurations');
+  console.log('');
+  console.log('Template Management:');
+  console.log('  codex-switch edit -t <template>  # Edit/create template');
+  console.log('  codex-switch edit -t --list      # List available templates');
+  console.log('');
+  console.log('Run "codex-switch --help" for more information.');
+
+} catch (error) {
+  console.error('Installation failed:', error.message);
+  process.exit(1);
 }
-
-// Check if binary already exists (for development)
-const binDir = path.join(__dirname, '..', 'bin');
-const targetPath = path.join(binDir, BINARY_NAME + (getPlatform() === 'windows' ? '.exe' : ''));
-
-if (fs.existsSync(targetPath)) {
-  console.log(`${BINARY_NAME} is already installed.`);
-  process.exit(0);
-}
-
-downloadBinary();
