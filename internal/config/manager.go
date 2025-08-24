@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	ConfigDirName     = ".codex"
+	ConfigDirName     = ".codex-switch"
 	ProfilesDirName   = "profiles"
 	TemplatesDirName  = "templates"
 	StateFileName     = "state.yaml"
