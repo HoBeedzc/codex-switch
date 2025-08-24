@@ -1,0 +1,50 @@
+# Codex Switch
+
+# Binaries and build artifacts
+/bin/
+/dist/
+codex-switch
+codex-switch.exe
+
+# Go
+*.out
+*.test
+*.prof
+coverage.html
+coverage.out
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Node.js (for npm packaging)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temporary files
+*.tmp
+*.temp
+
+# Local configuration (for testing)
+.codex-test/
+
+# Release artifacts
+*.tar.gz
+*.zip
+
+# NPM
+*.tgz

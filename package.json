@@ -1,0 +1,45 @@
+{
+  "name": "codex-switch",
+  "version": "1.0.0",
+  "description": "A CLI tool for managing Codex configuration profiles",
+  "main": "bin/codex-switch",
+  "bin": {
+    "codex-switch": "bin/codex-switch"
+  },
+  "scripts": {
+    "postinstall": "node scripts/install.js",
+    "preuninstall": "node scripts/uninstall.js",
+    "build": "node scripts/build.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "codex",
+    "configuration",
+    "profile",
+    "cli",
+    "switch",
+    "ai",
+    "openai"
+  ],
+  "author": "Codex Switch Team",
+  "license": "MIT",
+  "homepage": "https://github.com/hobee/codex-switch#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hobee/codex-switch.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hobee/codex-switch/issues"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "files": [
+    "bin/",
+    "scripts/",
+    "README.md",
+    "LICENSE"
+  ],
+  "devDependencies": {},
+  "dependencies": {}
+}
