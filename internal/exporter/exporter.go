@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/hobee/codex-switch/internal/config"
@@ -100,7 +101,7 @@ func isSensitiveHeader(key string) bool {
 		"auth",
 	}
 
-	keyLower := fmt.Sprintf("%s", key)
+	keyLower := strings.ToLower(key)
 	for _, sensitive := range sensitiveHeaders {
 		if contains(keyLower, sensitive) {
 			return true
