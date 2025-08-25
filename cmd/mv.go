@@ -18,7 +18,7 @@ var mvCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(mvCmd)
-	
+
 	mvCmd.Flags().BoolP("force", "f", false, "Overwrite destination if it exists")
 }
 

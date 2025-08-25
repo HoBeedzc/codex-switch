@@ -20,7 +20,7 @@ var newCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(newCmd)
-	
+
 	newCmd.Flags().StringP("description", "d", "", "Profile description")
 	newCmd.Flags().StringP("template", "t", "", "Template to use (basic, advanced, custom)")
 	newCmd.Flags().BoolP("empty", "e", false, "Create empty profile")
@@ -150,16 +150,16 @@ func loadTemplate(manager *config.Manager, templateName string) (*config.Config,
 	// Load from template system
 	templatesDir := manager.GetTemplatesDir()
 	templateManager := templates.NewManager(templatesDir)
-	
+
 	if err := templateManager.Initialize(); err != nil {
 		return nil, fmt.Errorf("failed to initialize templates: %w", err)
 	}
-	
+
 	template, err := templateManager.LoadTemplate(templateName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load template '%s': %w", templateName, err)
 	}
-	
+
 	return &template.Config, nil
 }
 
@@ -196,6 +196,15 @@ func runInteractiveCreation(profile *config.Profile) error {
 			return err
 		}
 		profile.Config.APIKey = apiKey
+	}
+
+	// Base URL
+	if profile.Config.BaseURL == "" {
+		baseURL, err := ui.PromptForString("Base URL (optional)", "https://api.openai.com/v1")
+		if err != nil {
+			return err
+		}
+		profile.Config.BaseURL = baseURL
 	}
 
 	// Max Tokens

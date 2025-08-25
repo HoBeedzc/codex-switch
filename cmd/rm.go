@@ -19,7 +19,7 @@ var rmCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(rmCmd)
-	
+
 	rmCmd.Flags().BoolP("force", "f", false, "Skip confirmation prompt")
 }
 

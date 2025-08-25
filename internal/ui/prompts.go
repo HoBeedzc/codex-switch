@@ -29,16 +29,16 @@ func PromptForInt(label string, defaultValue, min, max int) (int, error) {
 		if input == "" && defaultValue != 0 {
 			return nil // Use default
 		}
-		
+
 		value, err := strconv.Atoi(input)
 		if err != nil {
 			return fmt.Errorf("invalid number")
 		}
-		
+
 		if value < min || value > max {
 			return fmt.Errorf("value must be between %d and %d", min, max)
 		}
-		
+
 		return nil
 	}
 
@@ -66,16 +66,16 @@ func PromptForFloat(label string, defaultValue, min, max float64) (float64, erro
 		if input == "" && defaultValue != 0 {
 			return nil // Use default
 		}
-		
+
 		value, err := strconv.ParseFloat(input, 64)
 		if err != nil {
 			return fmt.Errorf("invalid number")
 		}
-		
+
 		if value < min || value > max {
 			return fmt.Errorf("value must be between %.2f and %.2f", min, max)
 		}
-		
+
 		return nil
 	}
 
@@ -116,7 +116,7 @@ func PromptForConfirmation(label string, defaultValue bool) (bool, error) {
 	}
 
 	result = strings.ToLower(strings.TrimSpace(result))
-	
+
 	switch result {
 	case "y", "yes", "true", "1":
 		return true, nil
@@ -166,7 +166,7 @@ func PromptForMultiSelection(label string, items []string) ([]string, error) {
 	for len(remaining) > 0 {
 		// Add option to finish selection
 		options := append([]string{"[Done]"}, remaining...)
-		
+
 		prompt := promptui.Select{
 			Label: fmt.Sprintf("%s (selected: %d)", label, len(selected)),
 			Items: options,

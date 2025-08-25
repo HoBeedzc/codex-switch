@@ -36,7 +36,7 @@ func (e *Exporter) ExportProfile(profile *config.Profile, outputPath string, inc
 	// Remove sensitive data if not including secrets
 	if !includeSecrets {
 		exportProfile.Config.APIKey = ""
-		
+
 		// Clear any custom headers that might contain sensitive data
 		if exportProfile.Config.CustomHeaders != nil {
 			sanitizedHeaders := make(map[string]string)
@@ -111,12 +111,12 @@ func isSensitiveHeader(key string) bool {
 }
 
 func contains(s, substr string) bool {
-	return len(s) >= len(substr) && 
-		   (s == substr || 
-		    (len(s) > len(substr) && 
-		     (s[:len(substr)] == substr || 
-		      s[len(s)-len(substr):] == substr ||
-		      containsSubstring(s, substr))))
+	return len(s) >= len(substr) &&
+		(s == substr ||
+			(len(s) > len(substr) &&
+				(s[:len(substr)] == substr ||
+					s[len(s)-len(substr):] == substr ||
+					containsSubstring(s, substr))))
 }
 
 func containsSubstring(s, substr string) bool {

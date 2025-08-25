@@ -227,7 +227,7 @@ func (m *Manager) SaveTemplate(template *Template) error {
 	}
 
 	templatePath := filepath.Join(m.templatesDir, template.Name+".yaml")
-	
+
 	data, err := yaml.Marshal(template)
 	if err != nil {
 		return fmt.Errorf("failed to marshal template: %w", err)
@@ -247,7 +247,7 @@ func (m *Manager) DeleteTemplate(name string) error {
 	}
 
 	templatePath := filepath.Join(m.templatesDir, name+".yaml")
-	
+
 	if _, err := os.Stat(templatePath); os.IsNotExist(err) {
 		return fmt.Errorf("template '%s' does not exist", name)
 	}

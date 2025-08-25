@@ -82,7 +82,7 @@ func (t *Tester) TestAuthentication(cfg *config.Config) (*TestResult, error) {
 
 	// Try an authenticated endpoint
 	authURL := strings.TrimSuffix(cfg.BaseURL, "/") + "/models"
-	
+
 	req, err := http.NewRequest("GET", authURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
@@ -128,7 +128,7 @@ func (t *Tester) TestModel(cfg *config.Config) (*TestResult, error) {
 
 	// Try to check if the model is available
 	modelURL := strings.TrimSuffix(cfg.BaseURL, "/") + "/models/" + cfg.Model
-	
+
 	req, err := http.NewRequest("GET", modelURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
@@ -138,7 +138,7 @@ func (t *Tester) TestModel(cfg *config.Config) (*TestResult, error) {
 	if cfg.APIKey != "" {
 		req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	}
-	
+
 	req.Header.Set("Content-Type", "application/json")
 
 	// Add custom headers if configured

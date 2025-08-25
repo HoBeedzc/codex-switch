@@ -90,8 +90,8 @@ func (i *Importer) validateProfile(profile *config.Profile) error {
 
 	// Validate configuration if present
 	if profile.Config.BaseURL != "" {
-		if !strings.HasPrefix(profile.Config.BaseURL, "http://") && 
-		   !strings.HasPrefix(profile.Config.BaseURL, "https://") {
+		if !strings.HasPrefix(profile.Config.BaseURL, "http://") &&
+			!strings.HasPrefix(profile.Config.BaseURL, "https://") {
 			return fmt.Errorf("base URL must start with http:// or https://")
 		}
 	}
@@ -126,7 +126,7 @@ func (i *Importer) validateProfile(profile *config.Profile) error {
 func (i *Importer) deriveNameFromPath(filePath string) string {
 	// Extract filename without extension
 	filename := filePath
-	
+
 	// Remove directory path
 	if lastSlash := strings.LastIndex(filename, "/"); lastSlash != -1 {
 		filename = filename[lastSlash+1:]
@@ -134,19 +134,19 @@ func (i *Importer) deriveNameFromPath(filePath string) string {
 	if lastBackslash := strings.LastIndex(filename, "\\"); lastBackslash != -1 {
 		filename = filename[lastBackslash+1:]
 	}
-	
+
 	// Remove extension
 	if lastDot := strings.LastIndex(filename, "."); lastDot != -1 {
 		filename = filename[:lastDot]
 	}
-	
+
 	// Clean up the name
 	filename = strings.ReplaceAll(filename, " ", "-")
 	filename = strings.ToLower(filename)
-	
+
 	if filename == "" {
 		filename = "imported-profile"
 	}
-	
+
 	return filename
 }

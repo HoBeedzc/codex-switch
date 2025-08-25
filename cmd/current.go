@@ -18,7 +18,7 @@ var currentCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(currentCmd)
-	
+
 	currentCmd.Flags().BoolP("verbose", "v", false, "Show detailed configuration")
 	currentCmd.Flags().BoolP("name-only", "n", false, "Show only the profile name")
 }

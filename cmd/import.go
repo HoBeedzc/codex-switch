@@ -21,7 +21,7 @@ var importCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(importCmd)
-	
+
 	importCmd.Flags().BoolP("force", "f", false, "Overwrite existing profile")
 	importCmd.Flags().BoolP("rename", "r", false, "Allow renaming during import")
 }
@@ -70,19 +70,19 @@ func runImport(cmd *cobra.Command, args []string) error {
 			if allowRename {
 				// Offer to rename
 				newName, err := ui.PromptForString(
-					fmt.Sprintf("Profile '%s' exists. Enter new name", profileName), 
+					fmt.Sprintf("Profile '%s' exists. Enter new name", profileName),
 					fmt.Sprintf("%s-imported", profileName))
 				if err != nil {
 					return err
 				}
-				
+
 				if strings.TrimSpace(newName) == "" {
 					return fmt.Errorf("profile name cannot be empty")
 				}
-				
+
 				profileName = strings.TrimSpace(newName)
 				profile.Name = profileName
-				
+
 				// Check if new name also exists
 				if manager.ProfileExists(profileName) {
 					return fmt.Errorf("profile '%s' also exists", profileName)
@@ -93,7 +93,7 @@ func runImport(cmd *cobra.Command, args []string) error {
 				if err != nil {
 					return err
 				}
-				
+
 				if !overwrite {
 					fmt.Println("Import operation cancelled.")
 					return nil

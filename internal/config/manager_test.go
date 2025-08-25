@@ -20,7 +20,7 @@ func TestManagerCreation(t *testing.T) {
 func TestManagerInitialization(t *testing.T) {
 	// Create temporary directory
 	tempDir := t.TempDir()
-	
+
 	// Override home directory for testing
 	oldHome := os.Getenv("HOME")
 	defer os.Setenv("HOME", oldHome)
@@ -53,7 +53,7 @@ func TestManagerInitialization(t *testing.T) {
 func TestProfileOperations(t *testing.T) {
 	// Create temporary directory
 	tempDir := t.TempDir()
-	
+
 	// Override home directory for testing
 	oldHome := os.Getenv("HOME")
 	defer os.Setenv("HOME", oldHome)
@@ -135,7 +135,7 @@ func TestProfileOperations(t *testing.T) {
 func TestCurrentProfile(t *testing.T) {
 	// Create temporary directory
 	tempDir := t.TempDir()
-	
+
 	// Override home directory for testing
 	oldHome := os.Getenv("HOME")
 	defer os.Setenv("HOME", oldHome)
@@ -206,7 +206,7 @@ func TestEmptyConfig(t *testing.T) {
 	}
 
 	config := manager.GetEmptyConfig()
-	
+
 	// Check that default values are set
 	if config.BaseURL == "" {
 		t.Error("Expected default BaseURL to be set")

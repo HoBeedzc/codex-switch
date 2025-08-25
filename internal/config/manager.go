@@ -12,14 +12,14 @@ import (
 )
 
 const (
-	ConfigDirName     = ".codex-switch"
-	ProfilesDirName   = "profiles"
-	TemplatesDirName  = "templates"
-	StateFileName     = "state.yaml"
-	ConfigFileName    = "config.yaml"
-	HistoryFileName   = "history.yaml"
-	BackupDirName     = "backups"
-	ExportExtension   = ".cxs"
+	ConfigDirName    = ".codex-switch"
+	ProfilesDirName  = "profiles"
+	TemplatesDirName = "templates"
+	StateFileName    = "state.yaml"
+	ConfigFileName   = "config.yaml"
+	HistoryFileName  = "history.yaml"
+	BackupDirName    = "backups"
+	ExportExtension  = ".cxs"
 )
 
 type Config struct {
@@ -261,7 +261,7 @@ func (m *Manager) SaveProfile(profile *Profile) error {
 	profile.UpdatedAt = time.Now()
 
 	profilePath := filepath.Join(m.profilesDir, profile.Name+".yaml")
-	
+
 	// Create backup if profile exists
 	if _, err := os.Stat(profilePath); err == nil {
 		if err := m.createBackup(profile.Name); err != nil {
@@ -290,7 +290,7 @@ func (m *Manager) DeleteProfile(name string) error {
 	}
 
 	profilePath := filepath.Join(m.profilesDir, name+".yaml")
-	
+
 	// Check if profile exists
 	if _, err := os.Stat(profilePath); os.IsNotExist(err) {
 		return fmt.Errorf("profile '%s' does not exist", name)
@@ -413,7 +413,7 @@ func (m *Manager) RenameProfile(oldName, newName string) error {
 
 func (m *Manager) loadState() (State, error) {
 	var state State
-	
+
 	data, err := os.ReadFile(m.stateFile)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -477,7 +477,7 @@ func (m *Manager) addHistoryEntry(profile, action, details string) {
 
 func (m *Manager) loadHistory() (History, error) {
 	var history History
-	
+
 	data, err := os.ReadFile(m.historyFile)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -511,7 +511,7 @@ func (m *Manager) GetHistory() ([]HistoryEntry, error) {
 	// Return in reverse order (newest first)
 	entries := make([]HistoryEntry, len(history.Entries))
 	copy(entries, history.Entries)
-	
+
 	for i, j := 0, len(entries)-1; i < j; i, j = i+1, j-1 {
 		entries[i], entries[j] = entries[j], entries[i]
 	}

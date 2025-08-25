@@ -21,7 +21,7 @@ var exportCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(exportCmd)
-	
+
 	exportCmd.Flags().BoolP("include-secrets", "s", false, "Include sensitive data like API keys")
 	exportCmd.Flags().StringP("format", "f", "cxs", "Export format (cxs, yaml)")
 }

@@ -30,7 +30,7 @@ func runInit(cmd *cobra.Command, args []string) error {
 	}
 
 	green := color.New(color.FgGreen).SprintFunc()
-	fmt.Printf("Configuration directory initialized at: %s %s\n", 
+	fmt.Printf("Configuration directory initialized at: %s %s\n",
 		manager.GetConfigDir(), green("✓"))
 
 	fmt.Println("\nDirectory structure:")

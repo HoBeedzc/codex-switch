@@ -19,7 +19,7 @@ var viewCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(viewCmd)
-	
+
 	viewCmd.Flags().BoolP("yaml", "y", false, "Output in YAML format")
 	viewCmd.Flags().BoolP("config-only", "c", false, "Show only configuration section")
 }

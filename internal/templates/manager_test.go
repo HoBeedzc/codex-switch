@@ -7,9 +7,9 @@ import (
 func TestTemplateManager(t *testing.T) {
 	// Create temporary directory
 	tempDir := t.TempDir()
-	
+
 	manager := NewManager(tempDir)
-	
+
 	err := manager.Initialize()
 	if err != nil {
 		t.Fatalf("Failed to initialize template manager: %v", err)
@@ -58,7 +58,7 @@ func TestTemplateManager(t *testing.T) {
 	customTemplate := &Template{
 		Name:        "custom-test",
 		Description: "Custom test template",
-		Config: template.Config, // Use basic template config
+		Config:      template.Config, // Use basic template config
 		Tags:        []string{"test"},
 	}
 

@@ -20,7 +20,7 @@ var editCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(editCmd)
-	
+
 	editCmd.Flags().StringP("editor", "e", "", "Editor to use (overrides $EDITOR)")
 }
 
@@ -94,7 +94,7 @@ func runEdit(cmd *cobra.Command, args []string) error {
 	_, err = manager.LoadProfile(profileName)
 	if err != nil {
 		fmt.Printf("Warning: Profile validation failed: %v\n", err)
-		
+
 		retry, err := ui.PromptForConfirmation("Do you want to edit again?", true)
 		if err != nil {
 			return err

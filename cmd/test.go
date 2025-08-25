@@ -22,7 +22,7 @@ var testCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(testCmd)
-	
+
 	testCmd.Flags().BoolP("verbose", "v", false, "Show detailed test results")
 	testCmd.Flags().Int("timeout", 30, "Request timeout in seconds")
 	testCmd.Flags().BoolP("all", "a", false, "Test all profiles")
@@ -118,7 +118,7 @@ func runTestAll(manager *config.Manager, verbose bool, timeoutSecs int) error {
 
 	for i, profile := range profiles {
 		fmt.Printf("[%d/%d] Testing profile '%s'...\n", i+1, len(profiles), profile.Name)
-		
+
 		if err := testProfile(&profile, verbose, timeout); err != nil {
 			red := color.New(color.FgRed).SprintFunc()
 			fmt.Printf("❌ %s\n\n", red(err.Error()))
@@ -155,7 +155,7 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 	// Test connectivity
 	fmt.Print("  Connectivity: ")
 	start := time.Now()
-	
+
 	result, err := t.TestConnectivity(&profile.Config)
 	duration := time.Since(start)
 
@@ -169,7 +169,7 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 	if verbose {
 		fmt.Printf("    Status: %d\n", result.StatusCode)
 		fmt.Printf("    Response time: %v\n", duration)
-		
+
 		if result.Headers != nil {
 			if server := result.Headers.Get("Server"); server != "" {
 				fmt.Printf("    Server: %s\n", server)
@@ -181,7 +181,7 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 	if profile.Config.APIKey != "" {
 		fmt.Print("  Authentication: ")
 		start = time.Now()
-		
+
 		authResult, err := t.TestAuthentication(&profile.Config)
 		duration = time.Since(start)
 
@@ -207,7 +207,7 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 	if profile.Config.Model != "" {
 		fmt.Print("  Model availability: ")
 		start = time.Now()
-		
+
 		modelResult, err := t.TestModel(&profile.Config)
 		duration = time.Since(start)
 
@@ -218,7 +218,7 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 			}
 		} else {
 			fmt.Printf("%s (%v)\n", green("OK"), duration.Round(time.Millisecond))
-			
+
 			if verbose {
 				fmt.Printf("    Model: %s\n", profile.Config.Model)
 				fmt.Printf("    Status: %d\n", modelResult.StatusCode)

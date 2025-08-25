@@ -20,7 +20,7 @@ var listCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(listCmd)
-	
+
 	listCmd.Flags().BoolP("verbose", "v", false, "Show detailed information")
 	listCmd.Flags().BoolP("current", "c", false, "Show only current profile")
 }
@@ -109,10 +109,10 @@ func showAllProfiles(manager *config.Manager, verbose bool) error {
 		if verbose {
 			created := profile.CreatedAt.Format("2006-01-02")
 			updated := profile.UpdatedAt.Format("2006-01-02")
-			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n", 
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n",
 				profile.Name, currentMark, description, model, created, updated)
 		} else {
-			fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", 
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\n",
 				profile.Name, currentMark, description, model)
 		}
 	}
