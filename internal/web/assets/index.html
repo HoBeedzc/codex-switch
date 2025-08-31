@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Codex Switch - Configuration Manager</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1 class="logo">
+                    <span class="logo-icon">🔄</span>
+                    Codex Switch
+                </h1>
+                <div class="current-profile" id="currentProfile">
+                    <span class="current-label">Active:</span>
+                    <span class="current-name" id="currentProfileName">None</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refreshBtn" title="Refresh">
+                    <span class="btn-icon">🔄</span>
+                </button>
+                <button class="btn btn-secondary" id="themeToggle" title="Toggle Theme">
+                    <span class="btn-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-content">
+            <button class="nav-item active" data-tab="profiles">
+                <span class="nav-icon">📋</span>
+                Profiles
+            </button>
+            <button class="nav-item" data-tab="history">
+                <span class="nav-icon">📊</span>
+                History
+            </button>
+            <button class="nav-item" data-tab="settings">
+                <span class="nav-icon">⚙️</span>
+                Settings
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Profiles Tab -->
+        <div id="profiles" class="tab-content active">
+            <div class="content-header">
+                <div class="search-section">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Search profiles..." class="search-input">
+                        <span class="search-icon">🔍</span>
+                    </div>
+                    <button class="btn btn-primary" id="newProfileBtn">
+                        <span class="btn-icon">➕</span>
+                        New Profile
+                    </button>
+                </div>
+            </div>
+            
+            <div class="profiles-grid" id="profilesGrid">
+                <!-- Profiles will be loaded here -->
+            </div>
+            
+            <div class="loading" id="loadingProfiles">Loading profiles...</div>
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <div class="empty-icon">📋</div>
+                <h3>No Profiles Found</h3>
+                <p>Create your first profile to get started</p>
+                <button class="btn btn-primary" onclick="showCreateModal()">Create Profile</button>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history" class="tab-content">
+            <div class="content-header">
+                <h2>Usage History</h2>
+            </div>
+            <div class="history-list" id="historyList">
+                <!-- History will be loaded here -->
+            </div>
+            <div class="loading" id="loadingHistory">Loading history...</div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <div class="content-header">
+                <h2>Settings</h2>
+            </div>
+            <div class="settings-section">
+                <div class="setting-item">
+                    <label class="setting-label">Theme</label>
+                    <select class="setting-select" id="themeSelect">
+                        <option value="auto">Auto</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">Auto-refresh</label>
+                    <input type="checkbox" class="setting-checkbox" id="autoRefresh" checked>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Create Profile</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <form id="profileForm" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Profile Name *</label>
+                    <input type="text" id="profileName" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="profileDescription" class="form-input" rows="2"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">API Key *</label>
+                    <input type="password" id="apiKey" class="form-input" required>
+                    <button type="button" class="input-addon" id="toggleApiKey">👁️</button>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Base URL</label>
+                    <input type="url" id="baseUrl" class="form-input" value="https://api.codex.com/v1">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Model</label>
+                    <select id="model" class="form-input">
+                        <option value="codex-davinci-002">codex-davinci-002</option>
+                        <option value="gpt-4">gpt-4</option>
+                        <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+                        <option value="claude-3-opus">claude-3-opus</option>
+                        <option value="claude-3-sonnet">claude-3-sonnet</option>
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Max Tokens</label>
+                        <input type="number" id="maxTokens" class="form-input" value="2048" min="1" max="32000">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Temperature</label>
+                        <input type="number" id="temperature" class="form-input" value="0.7" min="0" max="2" step="0.1">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Top P</label>
+                        <input type="number" id="topP" class="form-input" value="1.0" min="0" max="1" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Timeout (s)</label>
+                        <input type="number" id="timeout" class="form-input" value="30" min="1" max="300">
+                    </div>
+                </div>
+                
+                <details class="form-details">
+                    <summary>Advanced Settings</summary>
+                    <div class="form-group">
+                        <label class="form-label">System Prompt</label>
+                        <textarea id="systemPrompt" class="form-input" rows="3" placeholder="Optional system prompt..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Frequency Penalty</label>
+                            <input type="number" id="frequencyPenalty" class="form-input" value="0" min="-2" max="2" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Presence Penalty</label>
+                            <input type="number" id="presencePenalty" class="form-input" value="0" min="-2" max="2" step="0.1">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Retry Attempts</label>
+                            <input type="number" id="retryAttempts" class="form-input" value="3" min="0" max="10">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Log Level</label>
+                            <select id="logLevel" class="form-input">
+                                <option value="info">Info</option>
+                                <option value="debug">Debug</option>
+                                <option value="warn">Warning</option>
+                                <option value="error">Error</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-checkbox-label">
+                            <input type="checkbox" id="enableStreaming" checked>
+                            Enable Streaming
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-checkbox-label">
+                            <input type="checkbox" id="enableAutoSave" checked>
+                            Enable Auto Save
+                        </label>
+                    </div>
+                </details>
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveBtn">
+                    <span class="btn-spinner" style="display: none;">⏳</span>
+                    <span class="btn-text">Save Profile</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3 id="confirmTitle">Confirm Action</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">Are you sure?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="confirmCancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmOk">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toasts" class="toasts"></div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
