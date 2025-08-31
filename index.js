@@ -1,5 +1,5 @@
-// 占位文件，npm需要main字段指向的文件存在
+// Placeholder file required by npm for main field
 module.exports = {
-    name: 'codex-switch',
-    description: 'Codex configuration switcher'
-  };
+  name: 'codex-switch',
+  description: 'Codex configuration switcher'
+};
