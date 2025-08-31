@@ -29,15 +29,15 @@ func TestImportProfileJSON(t *testing.T) {
 			Name:        "imported-profile",
 			Description: "Imported test profile",
 			Config: config.Config{
-				Model:       "gpt-4",
-				BaseURL:     "https://api.openai.com/v1",
-				APIKey:      "imported-key",
-				MaxTokens:   2048,
-				Temperature: 0.8,
-				TopP:        0.9,
-				Timeout:     30,
+				Model:         "gpt-4",
+				BaseURL:       "https://api.openai.com/v1",
+				APIKey:        "imported-key",
+				MaxTokens:     2048,
+				Temperature:   0.8,
+				TopP:          0.9,
+				Timeout:       30,
 				RetryAttempts: 3,
-				RetryDelay:  1000,
+				RetryDelay:    1000,
 				CustomHeaders: map[string]string{
 					"User-Agent": "imported-agent",
 				},
@@ -158,7 +158,7 @@ func TestImportDirectProfileFallback(t *testing.T) {
 
 	importer := New()
 	_, err = importer.ImportProfile(importPath)
-	
+
 	// This should fail because arrays can't be parsed as ImportData or Profile
 	if err == nil {
 		t.Error("Expected import to fail for JSON array")
@@ -180,13 +180,12 @@ func TestImportFileNameDeriving(t *testing.T) {
 
 	importer := New()
 	_, err = importer.ImportProfile(importPath)
-	
+
 	// This should fail because YAML arrays can't be parsed as Profile either
 	if err == nil {
 		t.Error("Expected import to fail for YAML array")
 	}
 }
-
 
 func TestDeriveNameFromPath(t *testing.T) {
 	importer := New()

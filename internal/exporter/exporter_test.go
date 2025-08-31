@@ -31,10 +31,10 @@ func TestExportProfileJSON(t *testing.T) {
 			MaxTokens:   2048,
 			Temperature: 0.7,
 			CustomHeaders: map[string]string{
-				"User-Agent":      "codex-switch",
-				"X-API-Key":       "secret-header",
-				"Authorization":   "Bearer token",
-				"Content-Type":    "application/json",
+				"User-Agent":    "codex-switch",
+				"X-API-Key":     "secret-header",
+				"Authorization": "Bearer token",
+				"Content-Type":  "application/json",
 			},
 		},
 		CreatedAt: time.Now(),
@@ -318,8 +318,8 @@ func TestExportProfileWithoutCustomHeaders(t *testing.T) {
 	profile := &config.Profile{
 		Name: "no-headers-profile",
 		Config: config.Config{
-			Model:   "gpt-3.5-turbo",
-			APIKey:  "test-key",
+			Model:  "gpt-3.5-turbo",
+			APIKey: "test-key",
 		},
 	}
 

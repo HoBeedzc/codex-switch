@@ -82,11 +82,11 @@ func showAllProfiles(manager *config.Manager, verbose bool) error {
 	defer w.Flush()
 
 	if verbose {
-		fmt.Fprintln(w, "NAME\tCURRENT\tDESCRIPTION\tMODEL\tCREATED\tUPDATED")
-		fmt.Fprintln(w, "----\t-------\t-----------\t-----\t-------\t-------")
+		fmt.Fprintln(w, "NAME\tCURRENT\tDESCRIPTION\tCREATED\tUPDATED")
+		fmt.Fprintln(w, "----\t-------\t-----------\t-------\t-------")
 	} else {
-		fmt.Fprintln(w, "NAME\tCURRENT\tDESCRIPTION\tMODEL")
-		fmt.Fprintln(w, "----\t-------\t-----------\t-----")
+		fmt.Fprintln(w, "NAME\tCURRENT\tDESCRIPTION")
+		fmt.Fprintln(w, "----\t-------\t-----------")
 	}
 
 	for _, profile := range profiles {
@@ -101,19 +101,14 @@ func showAllProfiles(manager *config.Manager, verbose bool) error {
 			description = description[:37] + "..."
 		}
 
-		model := profile.Config.Model
-		if model == "" {
-			model = "-"
-		}
-
 		if verbose {
 			created := profile.CreatedAt.Format("2006-01-02")
 			updated := profile.UpdatedAt.Format("2006-01-02")
-			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\n",
-				profile.Name, currentMark, description, model, created, updated)
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n",
+				profile.Name, currentMark, description, created, updated)
 		} else {
-			fmt.Fprintf(w, "%s\t%s\t%s\t%s\n",
-				profile.Name, currentMark, description, model)
+			fmt.Fprintf(w, "%s\t%s\t%s\n",
+				profile.Name, currentMark, description)
 		}
 	}
 

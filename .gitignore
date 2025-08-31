@@ -38,6 +38,7 @@ yarn-error.log*
 # Temporary files
 *.tmp
 *.temp
+*.bak
 
 # Local configuration (for testing)
 .codex-test/
