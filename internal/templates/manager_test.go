@@ -15,13 +15,11 @@ func TestTemplateManager(t *testing.T) {
 		t.Fatalf("Failed to initialize template manager: %v", err)
 	}
 
-	// Test builtin templates
 	builtinNames := GetBuiltinTemplateNames()
 	if len(builtinNames) == 0 {
 		t.Error("Expected builtin templates to exist")
 	}
 
-	// Test loading builtin template
 	template, err := manager.LoadTemplate("basic")
 	if err != nil {
 		t.Fatalf("Failed to load basic template: %v", err)
@@ -35,7 +33,6 @@ func TestTemplateManager(t *testing.T) {
 		t.Error("Expected template to have a model configured")
 	}
 
-	// Test template existence
 	if !manager.TemplateExists("basic") {
 		t.Error("Basic template should exist")
 	}
@@ -44,7 +41,6 @@ func TestTemplateManager(t *testing.T) {
 		t.Error("Non-existent template should not exist")
 	}
 
-	// Test listing templates
 	templates, err := manager.ListTemplates()
 	if err != nil {
 		t.Fatalf("Failed to list templates: %v", err)
@@ -54,7 +50,6 @@ func TestTemplateManager(t *testing.T) {
 		t.Errorf("Expected at least %d templates, got %d", len(builtinNames), len(templates))
 	}
 
-	// Test creating custom template
 	customTemplate := &Template{
 		Name:        "custom-test",
 		Description: "Custom test template",
@@ -67,7 +62,6 @@ func TestTemplateManager(t *testing.T) {
 		t.Fatalf("Failed to save custom template: %v", err)
 	}
 
-	// Test loading custom template
 	loadedTemplate, err := manager.LoadTemplate("custom-test")
 	if err != nil {
 		t.Fatalf("Failed to load custom template: %v", err)
@@ -77,7 +71,6 @@ func TestTemplateManager(t *testing.T) {
 		t.Errorf("Expected template name 'custom-test', got %s", loadedTemplate.Name)
 	}
 
-	// Test deleting custom template
 	err = manager.DeleteTemplate("custom-test")
 	if err != nil {
 		t.Fatalf("Failed to delete custom template: %v", err)
@@ -87,7 +80,6 @@ func TestTemplateManager(t *testing.T) {
 		t.Error("Custom template should not exist after deletion")
 	}
 
-	// Test that we can't delete builtin templates
 	err = manager.DeleteTemplate("basic")
 	if err == nil {
 		t.Error("Should not be able to delete builtin template")

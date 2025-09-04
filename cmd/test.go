@@ -96,7 +96,6 @@ func runTest(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to load profile '%s': %w", profileName, err)
 	}
 
-	// Test the profile
 	return testProfile(profile, verbose, time.Duration(timeout)*time.Second)
 }
 
@@ -152,7 +151,6 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 	// Create tester
 	t := tester.New(timeout)
 
-	// Test connectivity
 	fmt.Print("  Connectivity: ")
 	start := time.Now()
 
@@ -177,7 +175,6 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 		}
 	}
 
-	// Test authentication if API key is provided
 	if profile.Config.APIKey != "" {
 		fmt.Print("  Authentication: ")
 		start = time.Now()
@@ -203,7 +200,6 @@ func testProfile(profile *config.Profile, verbose bool, timeout time.Duration) e
 		}
 	}
 
-	// Test model availability
 	if profile.Config.Model != "" {
 		fmt.Print("  Model availability: ")
 		start = time.Now()

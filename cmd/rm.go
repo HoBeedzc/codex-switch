@@ -18,7 +18,9 @@ Options:
 • No arguments: Interactive selection menu will be displayed
 • profile-name: Delete specific profile by name
 • --current: Delete the currently active profile
-• --all: Delete all profiles`,
+• --all: Delete all profiles
+• --force/-f or --yes/-y: Skip confirmation prompt
+• --interactive/-i: Always prompt for confirmation`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runRemove,
 }
@@ -27,6 +29,7 @@ func init() {
 	rootCmd.AddCommand(rmCmd)
 
 	rmCmd.Flags().BoolP("force", "f", false, "Skip confirmation prompt")
+	rmCmd.Flags().BoolP("yes", "y", false, "Automatically confirm deletion (same as --force)")
 	rmCmd.Flags().BoolP("interactive", "i", false, "Always prompt for confirmation")
 	rmCmd.Flags().BoolP("current", "c", false, "Delete the current active profile")
 	rmCmd.Flags().BoolP("all", "a", false, "Delete all profiles")
@@ -44,26 +47,30 @@ func runRemove(cmd *cobra.Command, args []string) error {
 
 	// Get flag values
 	force, _ := cmd.Flags().GetBool("force")
+	yes, _ := cmd.Flags().GetBool("yes")
 	interactive, _ := cmd.Flags().GetBool("interactive")
 	current, _ := cmd.Flags().GetBool("current")
 	all, _ := cmd.Flags().GetBool("all")
 
+	// Treat --yes same as --force for automatic confirmation
+	autoConfirm := force || yes
+
 	// Validate flag combinations
-	if err := validateFlags(force, interactive, current, all, len(args)); err != nil {
+	if err := validateFlags(autoConfirm, interactive, current, all, len(args)); err != nil {
 		return err
 	}
 
 	// Handle different operation modes
 	if all {
-		return handleDeleteAll(manager, force, interactive)
+		return handleDeleteAll(manager, autoConfirm, interactive)
 	}
 
 	if current {
-		return handleDeleteCurrent(manager, force, interactive)
+		return handleDeleteCurrent(manager, autoConfirm, interactive)
 	}
 
 	// Handle single profile deletion (existing logic)
-	return handleDeleteSingle(manager, args, force, interactive)
+	return handleDeleteSingle(manager, args, autoConfirm, interactive)
 }
 
 // validateFlags checks for conflicting flag combinations and invalid usage

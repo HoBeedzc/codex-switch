@@ -120,7 +120,6 @@ func TestTestConnectivityServerError(t *testing.T) {
 }
 
 func TestTestConnectivityAcceptsVariousStatusCodes(t *testing.T) {
-	// Test that connectivity test accepts various non-5xx status codes
 	testCodes := []int{
 		http.StatusOK,           // 200
 		http.StatusFound,        // 302

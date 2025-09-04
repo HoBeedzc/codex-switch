@@ -43,7 +43,6 @@ func TestExportProfileJSON(t *testing.T) {
 
 	exporter := New()
 
-	// Test export with secrets
 	err := exporter.ExportProfile(profile, outputPath, true)
 	if err != nil {
 		t.Fatalf("Failed to export profile with secrets: %v", err)
@@ -83,7 +82,6 @@ func TestExportProfileJSON(t *testing.T) {
 		t.Error("Expected metadata to indicate secrets are included")
 	}
 
-	// Test export without secrets
 	outputPathNoSecrets := tempDir + "/test-export-no-secrets.json"
 	err = exporter.ExportProfile(profile, outputPathNoSecrets, false)
 	if err != nil {

@@ -10,7 +10,6 @@ import (
 )
 
 func TestColorFunctions(t *testing.T) {
-	// Test that color functions exist and return properly formatted strings
 	tests := []struct {
 		name      string
 		colorFunc func(...interface{}) string
@@ -87,11 +86,9 @@ func TestOutputFunctions(t *testing.T) {
 }
 
 func TestColorDisabled(t *testing.T) {
-	// Test behavior when colors are disabled
 	color.NoColor = true
 	defer func() { color.NoColor = false }()
 
-	// Test that functions still work when colors are disabled
 	result := Green("test")
 	if result != "test" {
 		t.Errorf("Expected 'test', got '%s' when colors disabled", result)
@@ -99,7 +96,6 @@ func TestColorDisabled(t *testing.T) {
 }
 
 func TestOutputFormat(t *testing.T) {
-	// Test the format of output messages
 	old := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w

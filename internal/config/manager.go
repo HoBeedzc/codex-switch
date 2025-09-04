@@ -39,9 +39,11 @@ type Config struct {
 	LogLevel            string            `yaml:"log_level,omitempty"`
 	OutputFormat        string            `yaml:"output_format,omitempty"`
 	EnableStreaming     bool              `yaml:"enable_streaming,omitempty"`
-	EnableAutoSave      bool              `yaml:"enable_auto_save,omitempty"`
-	WorkspaceSettings   map[string]any    `yaml:"workspace_settings,omitempty"`
-	PluginConfiguration map[string]any    `yaml:"plugin_configuration,omitempty"`
+	EnableAutoSave         bool              `yaml:"enable_auto_save,omitempty"`
+	ModelReasoningEffort   string            `yaml:"model_reasoning_effort,omitempty"`
+	DisableResponseStorage bool              `yaml:"disable_response_storage,omitempty"`
+	WorkspaceSettings      map[string]any    `yaml:"workspace_settings,omitempty"`
+	PluginConfiguration    map[string]any    `yaml:"plugin_configuration,omitempty"`
 }
 
 type Profile struct {
@@ -529,11 +531,13 @@ func (m *Manager) ProfileExists(name string) bool {
 // GetEmptyConfig returns an empty configuration template
 func (m *Manager) GetEmptyConfig() Config {
 	return Config{
-		BaseURL:         "https://api.codex.com/v1",
-		Model:           "gpt-5",
-		LogLevel:        "info",
-		OutputFormat:    "json",
-		EnableStreaming: true,
-		EnableAutoSave:  true,
+		BaseURL:                "https://api.codex.com/v1",
+		Model:                  "gpt-5",
+		LogLevel:               "info",
+		OutputFormat:           "json",
+		EnableStreaming:        true,
+		EnableAutoSave:         true,
+		ModelReasoningEffort:   "high",
+		DisableResponseStorage: true,
 	}
 }

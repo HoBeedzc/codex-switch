@@ -9,12 +9,14 @@ import (
 
 // CodexConfig represents the codex-specific configuration
 type CodexConfig struct {
+	ConfigName           string `yaml:"config_name,omitempty" toml:"config_name,omitempty"`
 	ModelProvider        string `yaml:"model_provider,omitempty" toml:"model_provider,omitempty"`
 	Model                string `yaml:"model,omitempty" toml:"model,omitempty"`
 	ModelReasoningEffort string `yaml:"model_reasoning_effort,omitempty" toml:"model_reasoning_effort,omitempty"`
 	WireAPI              string `yaml:"wire_api,omitempty" toml:"wire_api,omitempty"`
 	EnvKey               string `yaml:"env_key,omitempty" toml:"env_key,omitempty"`
 	BaseURL              string `yaml:"base_url,omitempty" toml:"base_url,omitempty"`
+	DisableResponseStorage bool `yaml:"disable_response_storage,omitempty" toml:"disable_response_storage,omitempty"`
 }
 
 // VSCodeConfig represents VSCode-specific settings
@@ -37,10 +39,11 @@ type CodexAuthJSON struct {
 
 // CodexConfigTOML represents the structure of ~/.codex/config.toml
 type CodexConfigTOML struct {
-	ModelProvider        string                   `toml:"model_provider"`
-	Model                string                   `toml:"model"`
-	ModelReasoningEffort string                   `toml:"model_reasoning_effort"`
-	ModelProviders       map[string]CodexProvider `toml:"model_providers"`
+	ModelProvider          string                   `toml:"model_provider"`
+	Model                  string                   `toml:"model"`
+	ModelReasoningEffort   string                   `toml:"model_reasoning_effort"`
+	DisableResponseStorage bool                     `toml:"disable_response_storage"`
+	ModelProviders         map[string]CodexProvider `toml:"model_providers"`
 }
 
 // CodexProvider represents a model provider configuration
@@ -130,6 +133,9 @@ func (rsm *RealSwitchManager) convertToExtendedConfig(profile *Profile) (*Extend
 			if codexMap, ok := codexData.(map[string]interface{}); ok {
 				codexConfig := &CodexConfig{}
 				// Convert map to struct
+				if val, ok := codexMap["config_name"].(string); ok {
+					codexConfig.ConfigName = val
+				}
 				if val, ok := codexMap["model_provider"].(string); ok {
 					codexConfig.ModelProvider = val
 				}
@@ -148,6 +154,9 @@ func (rsm *RealSwitchManager) convertToExtendedConfig(profile *Profile) (*Extend
 				if val, ok := codexMap["base_url"].(string); ok {
 					codexConfig.BaseURL = val
 				}
+				if val, ok := codexMap["disable_response_storage"].(bool); ok {
+					codexConfig.DisableResponseStorage = val
+				}
 				extended.CodexConfig = codexConfig
 			}
 		}
@@ -156,12 +165,14 @@ func (rsm *RealSwitchManager) convertToExtendedConfig(profile *Profile) (*Extend
 	// Fallback: Create default codex config from basic profile data if none exists
 	if extended.CodexConfig == nil {
 		extended.CodexConfig = &CodexConfig{
-			ModelProvider:        "openai",         // Default provider
-			Model:                "gpt-5",          // Default model
-			ModelReasoningEffort: "medium",         // Default reasoning effort
-			WireAPI:              "responses",      // Default wire API
-			EnvKey:               "OPENAI_API_KEY", // Default env key
-			BaseURL:              profile.Config.BaseURL,
+			ConfigName:             profile.Name,    // Use profile name as config_name
+			ModelProvider:          profile.Name,    // Use profile name as model_provider
+			Model:                  "gpt-5",         // Default model
+			ModelReasoningEffort:   "medium",        // Default reasoning effort
+			WireAPI:                "responses",     // Default wire API
+			EnvKey:                 "OPENAI_API_KEY", // Default env key
+			BaseURL:                profile.Config.BaseURL,
+			DisableResponseStorage: true,            // Set disable_response_storage to true
 		}
 	}
 
@@ -207,12 +218,13 @@ func (rsm *RealSwitchManager) applyCodexConfig(config *ExtendedConfig) error {
 
 	// Create config.toml
 	tomlConfig := CodexConfigTOML{
-		ModelProvider:        config.CodexConfig.ModelProvider,
-		Model:                config.CodexConfig.Model,
-		ModelReasoningEffort: config.CodexConfig.ModelReasoningEffort,
+		ModelProvider:          config.CodexConfig.ModelProvider,
+		Model:                  config.CodexConfig.Model,
+		ModelReasoningEffort:   config.CodexConfig.ModelReasoningEffort,
+		DisableResponseStorage: config.CodexConfig.DisableResponseStorage,
 		ModelProviders: map[string]CodexProvider{
 			config.CodexConfig.ModelProvider: {
-				Name:    config.CodexConfig.ModelProvider,
+				Name:    config.CodexConfig.ConfigName, // Use config_name instead of model_provider for name
 				BaseURL: config.BaseURL,
 				WireAPI: config.CodexConfig.WireAPI,
 				EnvKey:  config.CodexConfig.EnvKey,
@@ -224,6 +236,7 @@ func (rsm *RealSwitchManager) applyCodexConfig(config *ExtendedConfig) error {
 	tomlContent := fmt.Sprintf(`model_provider = "%s"
 model = "%s"
 model_reasoning_effort = "%s"
+disable_response_storage = %t
 
 [model_providers.%s]
 name = "%s"
@@ -234,6 +247,7 @@ env_key = "%s"
 		tomlConfig.ModelProvider,
 		tomlConfig.Model,
 		tomlConfig.ModelReasoningEffort,
+		tomlConfig.DisableResponseStorage,
 		tomlConfig.ModelProvider,
 		tomlConfig.ModelProviders[config.CodexConfig.ModelProvider].Name,
 		tomlConfig.ModelProviders[config.CodexConfig.ModelProvider].BaseURL,

@@ -61,7 +61,6 @@ func TestImportProfileJSON(t *testing.T) {
 		t.Fatalf("Failed to write test file: %v", err)
 	}
 
-	// Test import
 	importer := New()
 	profile, err := importer.ImportProfile(importPath)
 	if err != nil {
@@ -116,7 +115,6 @@ func TestImportProfileYAML(t *testing.T) {
 		t.Fatalf("Failed to write YAML test file: %v", err)
 	}
 
-	// Test YAML import
 	importer := New()
 	profile, err := importer.ImportProfile(importPath)
 	if err != nil {
