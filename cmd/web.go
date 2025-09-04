@@ -31,7 +31,7 @@ var (
 func init() {
 	rootCmd.AddCommand(webCmd)
 
-	webCmd.Flags().IntVarP(&webPort, "port", "p", 8080, "Port to run web server on")
+	webCmd.Flags().IntVarP(&webPort, "port", "p", 13500, "Port to run web server on")
 	webCmd.Flags().StringVarP(&webHost, "host", "H", "127.0.0.1", "Host to bind web server to")
 	webCmd.Flags().BoolVar(&noBrowser, "no-browser", false, "Don't automatically open browser")
 	webCmd.Flags().BoolVarP(&debugMode, "debug", "d", false, "Enable debug mode")
