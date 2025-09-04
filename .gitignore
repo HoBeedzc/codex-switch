@@ -49,3 +49,6 @@ yarn-error.log*
 
 # NPM
 *.tgz
+
+# Claude Code project instructions
+CLAUDE.md
