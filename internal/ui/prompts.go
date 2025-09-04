@@ -99,14 +99,17 @@ func PromptForFloat(label string, defaultValue, min, max float64) (float64, erro
 
 // PromptForConfirmation prompts the user for a yes/no confirmation
 func PromptForConfirmation(label string, defaultValue bool) (bool, error) {
-	defaultText := "n"
+	// Format the prompt to show default using standard CLI convention
+	var promptLabel string
 	if defaultValue {
-		defaultText = "y"
+		promptLabel = label + " (Y/n)"
+	} else {
+		promptLabel = label + " (y/N)"
 	}
 
 	prompt := promptui.Prompt{
-		Label:     label + " (y/n)",
-		Default:   defaultText,
+		Label:     promptLabel,
+		Default:   "", // Don't show default in input, just in prompt
 		AllowEdit: true,
 	}
 

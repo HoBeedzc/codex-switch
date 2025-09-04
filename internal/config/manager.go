@@ -530,13 +530,7 @@ func (m *Manager) ProfileExists(name string) bool {
 func (m *Manager) GetEmptyConfig() Config {
 	return Config{
 		BaseURL:         "https://api.codex.com/v1",
-		Model:           "codex-davinci-002",
-		MaxTokens:       2048,
-		Temperature:     0.7,
-		TopP:            1.0,
-		Timeout:         30,
-		RetryAttempts:   3,
-		RetryDelay:      1,
+		Model:           "gpt-5",
 		LogLevel:        "info",
 		OutputFormat:    "json",
 		EnableStreaming: true,

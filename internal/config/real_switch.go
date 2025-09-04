@@ -153,6 +153,18 @@ func (rsm *RealSwitchManager) convertToExtendedConfig(profile *Profile) (*Extend
 		}
 	}
 
+	// Fallback: Create default codex config from basic profile data if none exists
+	if extended.CodexConfig == nil {
+		extended.CodexConfig = &CodexConfig{
+			ModelProvider:        "openai", // Default provider
+			Model:                "gpt-5", // Default model
+			ModelReasoningEffort: "medium", // Default reasoning effort
+			WireAPI:              "responses", // Default wire API
+			EnvKey:               "OPENAI_API_KEY", // Default env key
+			BaseURL:              profile.Config.BaseURL,
+		}
+	}
+
 	// Extract VSCode config
 	if profile.Config.PluginConfiguration != nil {
 		if vscodeData, exists := profile.Config.PluginConfiguration["vscode_config"]; exists {

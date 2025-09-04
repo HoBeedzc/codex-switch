@@ -74,8 +74,6 @@ func runNew(cmd *cobra.Command, args []string) error {
 	model, _ := cmd.Flags().GetString("model")
 	apiKey, _ := cmd.Flags().GetString("api-key")
 	baseURL, _ := cmd.Flags().GetString("base-url")
-	maxTokens, _ := cmd.Flags().GetInt("max-tokens")
-	temperature, _ := cmd.Flags().GetFloat64("temperature")
 	tags, _ := cmd.Flags().GetStringSlice("tags")
 
 	// Create profile
@@ -110,14 +108,21 @@ func runNew(cmd *cobra.Command, args []string) error {
 	if baseURL != "" {
 		profile.Config.BaseURL = baseURL
 	}
-	if maxTokens > 0 {
-		profile.Config.MaxTokens = maxTokens
-	}
-	if temperature > 0 {
-		profile.Config.Temperature = temperature
+
+	// Always prompt for base URL if not provided via flag
+	if baseURL == "" && !cmd.Flags().Changed("base-url") {
+		promptedBaseURL, err := ui.PromptForString("Base URL (optional)", "")
+		if err != nil {
+			return fmt.Errorf("failed to get base URL: %w", err)
+		}
+		// Use default if empty
+		if strings.TrimSpace(promptedBaseURL) == "" {
+			promptedBaseURL = "https://api.openai.com/v1"
+		}
+		profile.Config.BaseURL = promptedBaseURL
 	}
 
-	// Interactive mode
+	// Interactive mode (auto-triggered when description not provided, or explicitly requested)
 	if interactive || (description == "" && !cmd.Flags().Changed("description")) {
 		if err := runInteractiveCreation(profile); err != nil {
 			return fmt.Errorf("interactive creation failed: %w", err)
@@ -177,10 +182,7 @@ func runInteractiveCreation(profile *config.Profile) error {
 	// Model
 	if profile.Config.Model == "" {
 		models := []string{
-			"codex-davinci-002",
-			"codex-cushman-001",
-			"gpt-3.5-turbo",
-			"gpt-4",
+			"gpt-5",
 		}
 		selectedModel, err := ui.PromptForSelection("Select model", models, 0)
 		if err != nil {
@@ -198,31 +200,17 @@ func runInteractiveCreation(profile *config.Profile) error {
 		profile.Config.APIKey = apiKey
 	}
 
-	// Base URL
+	// Base URL (only prompt if not already set)
 	if profile.Config.BaseURL == "" {
-		baseURL, err := ui.PromptForString("Base URL (optional)", "https://api.openai.com/v1")
+		baseURL, err := ui.PromptForString("Base URL (optional)", "")
 		if err != nil {
 			return err
+		}
+		// Use default if empty
+		if strings.TrimSpace(baseURL) == "" {
+			baseURL = "https://api.openai.com/v1"
 		}
 		profile.Config.BaseURL = baseURL
-	}
-
-	// Max Tokens
-	if profile.Config.MaxTokens == 0 {
-		maxTokens, err := ui.PromptForInt("Max Tokens", 2048, 1, 4096)
-		if err != nil {
-			return err
-		}
-		profile.Config.MaxTokens = maxTokens
-	}
-
-	// Temperature
-	if profile.Config.Temperature == 0 {
-		temperature, err := ui.PromptForFloat("Temperature", 0.7, 0.0, 2.0)
-		if err != nil {
-			return err
-		}
-		profile.Config.Temperature = temperature
 	}
 
 	// Enable Streaming
