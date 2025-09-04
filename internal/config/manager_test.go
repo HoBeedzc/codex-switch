@@ -207,7 +207,7 @@ func TestEmptyConfig(t *testing.T) {
 
 	config := manager.GetEmptyConfig()
 
-	// Check that default values are set
+	// Check that essential default values are set
 	if config.BaseURL == "" {
 		t.Error("Expected default BaseURL to be set")
 	}
@@ -216,7 +216,24 @@ func TestEmptyConfig(t *testing.T) {
 		t.Error("Expected default Model to be set")
 	}
 
-	if config.MaxTokens == 0 {
-		t.Error("Expected default MaxTokens to be set")
+	if config.LogLevel == "" {
+		t.Error("Expected default LogLevel to be set")
+	}
+
+	if config.OutputFormat == "" {
+		t.Error("Expected default OutputFormat to be set")
+	}
+
+	// Check that optional values are NOT set (empty config template)
+	if config.MaxTokens != 0 {
+		t.Error("Expected MaxTokens to be empty in template config")
+	}
+
+	if config.Temperature != 0 {
+		t.Error("Expected Temperature to be empty in template config")
+	}
+
+	if config.APIKey != "" {
+		t.Error("Expected APIKey to be empty in template config")
 	}
 }

@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/hobee/codex-switch/internal/config"
+	"github.com/hobee/codex-switch/internal/exporter"
+	"github.com/hobee/codex-switch/internal/importer"
 	"github.com/hobee/codex-switch/internal/tester"
 )
 
@@ -365,12 +368,43 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: Implement actual import logic using internal/importer
-	// For now, return a placeholder response
+	// Create temporary file for import
+	tempFile := filepath.Join(os.TempDir(), header.Filename)
+	if err := os.WriteFile(tempFile, content, 0644); err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to create temp file: %v", err))
+		return
+	}
+	defer os.Remove(tempFile)
+
+	// Use importer to import profile
+	imp := importer.New()
+	importedProfile, err := imp.ImportProfile(tempFile)
+	if err != nil {
+		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Failed to import profile: %v", err))
+		return
+	}
+
+	// Check if profile already exists
+	originalName := importedProfile.Name
+	counter := 1
+	for s.manager.ProfileExists(importedProfile.Name) {
+		importedProfile.Name = fmt.Sprintf("%s-%d", originalName, counter)
+		counter++
+	}
+
+	// Save the imported profile
+	if err := s.manager.SaveProfile(importedProfile); err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to save imported profile: %v", err))
+		return
+	}
+
 	result := map[string]interface{}{
-		"filename": header.Filename,
-		"size":     len(content),
-		"message":  "Import functionality will be implemented",
+		"filename":      header.Filename,
+		"profile_name":  importedProfile.Name,
+		"original_name": originalName,
+		"renamed":       importedProfile.Name != originalName,
+		"size":          len(content),
+		"message":       "Profile imported successfully",
 	}
 
 	s.writeSuccess(w, "Import processed", result)
@@ -390,20 +424,41 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check if profile exists
-	if !s.manager.ProfileExists(name) {
-		s.writeError(w, http.StatusNotFound, "Profile not found")
+	// Load profile
+	profile, err := s.manager.LoadProfile(name)
+	if err != nil {
+		s.writeError(w, http.StatusNotFound, fmt.Sprintf("Profile not found: %v", err))
 		return
 	}
 
-	// TODO: Implement actual export logic using internal/exporter
-	// For now, return a placeholder response
-	result := map[string]interface{}{
-		"profile": name,
-		"message": "Export functionality will be implemented",
+	// Check for include_secrets query parameter
+	includeSecrets := r.URL.Query().Get("include_secrets") == "true"
+
+	// Use exporter to create export data
+	exp := exporter.New()
+
+	// Create temporary file for export
+	tempFile := filepath.Join(os.TempDir(), fmt.Sprintf("%s.cxs", name))
+	if err := exp.ExportProfile(profile, tempFile, includeSecrets); err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to export profile: %v", err))
+		return
+	}
+	defer os.Remove(tempFile)
+
+	// Read the exported data to send as response
+	exportData, err := os.ReadFile(tempFile)
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to read export data: %v", err))
+		return
 	}
 
-	s.writeSuccess(w, "Export prepared", result)
+	// Set headers for file download
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%s.cxs", name))
+	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(exportData)))
+
+	// Send the file
+	w.Write(exportData)
 }
 
 // sanitizeConfig removes sensitive information from config
