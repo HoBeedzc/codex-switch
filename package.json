@@ -8,10 +8,13 @@
   },
   "scripts": {
     "postinstall": "node scripts/install.js",
+    "prebuild": "npm run validate",
     "build": "npm run build:go",
     "build:go": "bash scripts/build.sh",
+    "validate": "go fmt ./...",
     "test": "go test ./...",
-    "clean": "rm -rf bin/"
+    "clean": "rm -rf bin/",
+    "dev": "go run ."
   },
   "keywords": [
     "codex",
