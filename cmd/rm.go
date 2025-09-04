@@ -21,6 +21,7 @@ func init() {
 	rootCmd.AddCommand(rmCmd)
 
 	rmCmd.Flags().BoolP("force", "f", false, "Skip confirmation prompt")
+	rmCmd.Flags().BoolP("interactive", "i", false, "Always prompt for confirmation")
 }
 
 func runRemove(cmd *cobra.Command, args []string) error {
@@ -35,6 +36,7 @@ func runRemove(cmd *cobra.Command, args []string) error {
 
 	profileName := args[0]
 	force, _ := cmd.Flags().GetBool("force")
+	interactive, _ := cmd.Flags().GetBool("interactive")
 
 	// Check if profile exists
 	if !manager.ProfileExists(profileName) {
@@ -45,21 +47,32 @@ func runRemove(cmd *cobra.Command, args []string) error {
 	currentProfile, _ := manager.GetCurrentProfileName()
 	isCurrentProfile := currentProfile == profileName
 
-	// Confirmation
+	// Handle conflicting flags
+	if force && interactive {
+		return fmt.Errorf("cannot use both --force and --interactive flags")
+	}
+
+	// Confirmation logic
 	if !force {
-		message := fmt.Sprintf("Are you sure you want to delete profile '%s'?", profileName)
-		if isCurrentProfile {
-			message += " (This is your current active profile)"
-		}
+		// Always prompt if interactive flag is set, or if neither force nor interactive is set (default behavior)
+		shouldPrompt := interactive || (!force && !interactive)
 
-		confirmed, err := ui.PromptForConfirmation(message, false)
-		if err != nil {
-			return err
-		}
+		if shouldPrompt {
+			message := fmt.Sprintf("Are you sure you want to delete profile '%s'?", profileName)
+			if isCurrentProfile {
+				message += " (This is your current active profile)"
+			}
 
-		if !confirmed {
-			fmt.Println("Delete operation cancelled.")
-			return nil
+			// Use true as default to avoid showing 'n' in the prompt
+			confirmed, err := ui.PromptForConfirmation(message, true)
+			if err != nil {
+				return err
+			}
+
+			if !confirmed {
+				fmt.Println("Delete operation cancelled.")
+				return nil
+			}
 		}
 	}
 
