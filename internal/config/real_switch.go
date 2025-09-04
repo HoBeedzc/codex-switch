@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 )
 
 // CodexConfig represents the codex-specific configuration
@@ -54,10 +53,9 @@ type CodexProvider struct {
 
 // RealSwitchManager handles actual configuration file switching
 type RealSwitchManager struct {
-	manager         *Manager
-	codexDir        string
-	vsCodeDir       string
-	configBackupDir string
+	manager   *Manager
+	codexDir  string
+	vsCodeDir string
 }
 
 // NewRealSwitchManager creates a new real switch manager
@@ -80,18 +78,10 @@ func NewRealSwitchManager(manager *Manager) (*RealSwitchManager, error) {
 		}
 	}
 
-	configBackupDir := filepath.Join(manager.baseDir, "config-backups")
-
 	rsm := &RealSwitchManager{
-		manager:         manager,
-		codexDir:        codexDir,
-		vsCodeDir:       vsCodeDir,
-		configBackupDir: configBackupDir,
-	}
-
-	// Ensure backup directory exists
-	if err := os.MkdirAll(configBackupDir, 0755); err != nil {
-		return nil, fmt.Errorf("failed to create config backup directory: %w", err)
+		manager:   manager,
+		codexDir:  codexDir,
+		vsCodeDir: vsCodeDir,
 	}
 
 	return rsm, nil
@@ -109,11 +99,6 @@ func (rsm *RealSwitchManager) SwitchToProfile(profileName string) error {
 	extendedConfig, err := rsm.convertToExtendedConfig(profile)
 	if err != nil {
 		return fmt.Errorf("failed to convert profile to extended config: %w", err)
-	}
-
-	// Backup current configurations
-	if err := rsm.backupCurrentConfigs(); err != nil {
-		return fmt.Errorf("failed to backup current configs: %w", err)
 	}
 
 	// Apply Codex configurations
@@ -290,94 +275,4 @@ func (rsm *RealSwitchManager) applyVSCodeConfig(config *ExtendedConfig) error {
 	}
 
 	return nil
-}
-
-// backupCurrentConfigs creates backup of current configurations
-func (rsm *RealSwitchManager) backupCurrentConfigs() error {
-	timestamp := fmt.Sprintf("%d", time.Now().Unix())
-	backupDir := filepath.Join(rsm.configBackupDir, timestamp)
-
-	if err := os.MkdirAll(backupDir, 0755); err != nil {
-		return fmt.Errorf("failed to create backup directory: %w", err)
-	}
-
-	// Backup codex files
-	codexFiles := []string{"auth.json", "config.toml"}
-	for _, file := range codexFiles {
-		srcPath := filepath.Join(rsm.codexDir, file)
-		if _, err := os.Stat(srcPath); err == nil {
-			destPath := filepath.Join(backupDir, "codex_"+file)
-			if err := rsm.copyFile(srcPath, destPath); err != nil {
-				return fmt.Errorf("failed to backup %s: %w", file, err)
-			}
-		}
-	}
-
-	// Backup VSCode settings
-	vsCodeSettingsPath := filepath.Join(rsm.vsCodeDir, "settings.json")
-	if _, err := os.Stat(vsCodeSettingsPath); err == nil {
-		destPath := filepath.Join(backupDir, "vscode_settings.json")
-		if err := rsm.copyFile(vsCodeSettingsPath, destPath); err != nil {
-			return fmt.Errorf("failed to backup vscode settings: %w", err)
-		}
-	}
-
-	return nil
-}
-
-// copyFile copies a file from src to dst
-func (rsm *RealSwitchManager) copyFile(src, dst string) error {
-	data, err := os.ReadFile(src)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(dst, data, 0644)
-}
-
-// RestoreBackup restores configuration from a backup
-func (rsm *RealSwitchManager) RestoreBackup(timestamp string) error {
-	backupDir := filepath.Join(rsm.configBackupDir, timestamp)
-
-	// Restore codex files
-	codexFiles := []string{"auth.json", "config.toml"}
-	for _, file := range codexFiles {
-		backupPath := filepath.Join(backupDir, "codex_"+file)
-		if _, err := os.Stat(backupPath); err == nil {
-			destPath := filepath.Join(rsm.codexDir, file)
-			if err := rsm.copyFile(backupPath, destPath); err != nil {
-				return fmt.Errorf("failed to restore %s: %w", file, err)
-			}
-		}
-	}
-
-	// Restore VSCode settings
-	backupPath := filepath.Join(backupDir, "vscode_settings.json")
-	if _, err := os.Stat(backupPath); err == nil {
-		destPath := filepath.Join(rsm.vsCodeDir, "settings.json")
-		if err := rsm.copyFile(backupPath, destPath); err != nil {
-			return fmt.Errorf("failed to restore vscode settings: %w", err)
-		}
-	}
-
-	return nil
-}
-
-// GetBackupList returns list of available backups
-func (rsm *RealSwitchManager) GetBackupList() ([]string, error) {
-	entries, err := os.ReadDir(rsm.configBackupDir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return []string{}, nil
-		}
-		return nil, fmt.Errorf("failed to read backup directory: %w", err)
-	}
-
-	var backups []string
-	for _, entry := range entries {
-		if entry.IsDir() {
-			backups = append(backups, entry.Name())
-		}
-	}
-
-	return backups, nil
 }

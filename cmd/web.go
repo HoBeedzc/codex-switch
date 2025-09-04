@@ -22,15 +22,15 @@ The web interface provides an intuitive way to create, edit, delete, and switch 
 }
 
 var (
-	webPort      int
-	webHost      string
-	noBrowser    bool
-	debugMode    bool
+	webPort   int
+	webHost   string
+	noBrowser bool
+	debugMode bool
 )
 
 func init() {
 	rootCmd.AddCommand(webCmd)
-	
+
 	webCmd.Flags().IntVarP(&webPort, "port", "p", 8080, "Port to run web server on")
 	webCmd.Flags().StringVarP(&webHost, "host", "H", "127.0.0.1", "Host to bind web server to")
 	webCmd.Flags().BoolVar(&noBrowser, "no-browser", false, "Don't automatically open browser")
@@ -60,7 +60,7 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 		fmt.Printf("🌐 Starting web server at http://%s:%d\n", webHost, webPort)
 		fmt.Printf("📝 Web interface for Codex Switch profile management\n")
 		fmt.Printf("⚡ Press Ctrl+C to stop\n\n")
-		
+
 		if err := server.Start(); err != nil {
 			serverErrors <- err
 		}
@@ -81,7 +81,7 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 		}
 		fmt.Println("✅ Web server stopped")
 		return nil
-		
+
 	case err := <-serverErrors:
 		return fmt.Errorf("web server error: %w", err)
 	}
@@ -90,7 +90,7 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 // openBrowser opens the default browser to the given URL
 func openBrowser(url string) {
 	var err error
-	
+
 	switch runtime.GOOS {
 	case "linux":
 		err = exec.Command("xdg-open", url).Start()
@@ -102,7 +102,7 @@ func openBrowser(url string) {
 		fmt.Printf("📱 Please open your browser and navigate to: %s\n", url)
 		return
 	}
-	
+
 	if err != nil {
 		fmt.Printf("⚠️  Could not open browser automatically. Please navigate to: %s\n", url)
 	}

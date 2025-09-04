@@ -23,17 +23,17 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	if path == "/" {
 		path = "/index.html"
 	}
-	
+
 	// Remove leading slash and add assets prefix
 	filePath := "assets" + path
-	
+
 	// Check if file exists in embedded assets
 	content, err := staticAssets.ReadFile(filePath)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-	
+
 	// Set appropriate content type
 	ext := filepath.Ext(path)
 	switch ext {
@@ -52,12 +52,12 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	case ".svg":
 		w.Header().Set("Content-Type", "image/svg+xml")
 	}
-	
+
 	// Set cache headers for static assets (except HTML)
 	if ext != ".html" {
 		w.Header().Set("Cache-Control", "public, max-age=3600") // 1 hour
 	}
-	
+
 	w.Write(content)
 }
 
@@ -78,14 +78,14 @@ func (s *Server) handleProfilesWithName(w http.ResponseWriter, r *http.Request) 
 	// Extract profile name from URL
 	path := strings.TrimPrefix(r.URL.Path, "/api/profiles/")
 	parts := strings.Split(path, "/")
-	
+
 	if len(parts) == 0 || parts[0] == "" {
 		s.writeError(w, http.StatusBadRequest, "Profile name required")
 		return
 	}
-	
+
 	profileName := parts[0]
-	
+
 	// Check for special actions
 	if len(parts) > 1 {
 		action := parts[1]
@@ -99,7 +99,7 @@ func (s *Server) handleProfilesWithName(w http.ResponseWriter, r *http.Request) 
 		s.writeError(w, http.StatusBadRequest, "Unknown action")
 		return
 	}
-	
+
 	// Handle standard CRUD operations
 	switch r.Method {
 	case http.MethodGet:
@@ -120,10 +120,10 @@ func (s *Server) handleGetProfiles(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to list profiles: %v", err))
 		return
 	}
-	
+
 	// Get current profile for additional context
 	currentProfile, _ := s.manager.GetCurrentProfileName()
-	
+
 	// Add current status to each profile
 	result := make([]map[string]interface{}, len(profiles))
 	for i, profile := range profiles {
@@ -138,7 +138,7 @@ func (s *Server) handleGetProfiles(w http.ResponseWriter, r *http.Request) {
 		}
 		result[i] = profileData
 	}
-	
+
 	s.writeSuccess(w, "Profiles retrieved successfully", result)
 }
 
@@ -149,10 +149,10 @@ func (s *Server) handleGetProfile(w http.ResponseWriter, r *http.Request, name s
 		s.writeError(w, http.StatusNotFound, fmt.Sprintf("Profile not found: %v", err))
 		return
 	}
-	
+
 	// Get current profile status
 	currentProfile, _ := s.manager.GetCurrentProfileName()
-	
+
 	result := map[string]interface{}{
 		"name":        profile.Name,
 		"description": profile.Description,
@@ -162,7 +162,7 @@ func (s *Server) handleGetProfile(w http.ResponseWriter, r *http.Request, name s
 		"tags":        profile.Tags,
 		"is_current":  profile.Name == currentProfile,
 	}
-	
+
 	s.writeSuccess(w, "Profile retrieved successfully", result)
 }
 
@@ -173,26 +173,26 @@ func (s *Server) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid JSON: %v", err))
 		return
 	}
-	
+
 	// Extract profile data
 	profile, err := s.parseProfileFromRequest(requestData)
 	if err != nil {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid profile data: %v", err))
 		return
 	}
-	
+
 	// Check if profile already exists
 	if s.manager.ProfileExists(profile.Name) {
 		s.writeError(w, http.StatusConflict, "Profile already exists")
 		return
 	}
-	
+
 	// Save profile
 	if err := s.manager.SaveProfile(&profile); err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to create profile: %v", err))
 		return
 	}
-	
+
 	s.writeSuccess(w, "Profile created successfully", map[string]string{"name": profile.Name})
 }
 
@@ -203,29 +203,29 @@ func (s *Server) handleUpdateProfile(w http.ResponseWriter, r *http.Request, nam
 		s.writeError(w, http.StatusNotFound, "Profile not found")
 		return
 	}
-	
+
 	var requestData map[string]interface{}
 	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid JSON: %v", err))
 		return
 	}
-	
+
 	// Parse profile data
 	profile, err := s.parseProfileFromRequest(requestData)
 	if err != nil {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid profile data: %v", err))
 		return
 	}
-	
+
 	// Ensure name matches URL parameter
 	profile.Name = name
-	
+
 	// Save profile
 	if err := s.manager.SaveProfile(&profile); err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to update profile: %v", err))
 		return
 	}
-	
+
 	s.writeSuccess(w, "Profile updated successfully", map[string]string{"name": profile.Name})
 }
 
@@ -235,7 +235,7 @@ func (s *Server) handleDeleteProfile(w http.ResponseWriter, r *http.Request, nam
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to delete profile: %v", err))
 		return
 	}
-	
+
 	s.writeSuccess(w, "Profile deleted successfully", map[string]string{"name": name})
 }
 
@@ -245,7 +245,7 @@ func (s *Server) handleActivateProfile(w http.ResponseWriter, r *http.Request, n
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to activate profile: %v", err))
 		return
 	}
-	
+
 	s.writeSuccess(w, "Profile activated successfully", map[string]string{"name": name})
 }
 
@@ -255,21 +255,21 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
-	
+
 	currentProfile, err := s.manager.GetCurrentProfileName()
 	if err != nil {
 		currentProfile = ""
 	}
-	
+
 	profiles, _ := s.manager.ListProfiles()
-	
+
 	state := map[string]interface{}{
 		"current_profile": currentProfile,
 		"total_profiles":  len(profiles),
 		"timestamp":       time.Now(),
 		"version":         "1.0.0",
 	}
-	
+
 	s.writeSuccess(w, "State retrieved successfully", state)
 }
 
@@ -279,18 +279,18 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
-	
+
 	history, err := s.manager.GetHistory()
 	if err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to get history: %v", err))
 		return
 	}
-	
+
 	// Limit history to last 50 entries for web interface
 	if len(history) > 50 {
 		history = history[:50]
 	}
-	
+
 	s.writeSuccess(w, "History retrieved successfully", history)
 }
 
@@ -300,40 +300,40 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
-	
+
 	// Extract profile name from URL
 	name := strings.TrimPrefix(r.URL.Path, "/api/test/")
 	if name == "" {
 		s.writeError(w, http.StatusBadRequest, "Profile name required")
 		return
 	}
-	
+
 	// Load profile
 	profile, err := s.manager.LoadProfile(name)
 	if err != nil {
 		s.writeError(w, http.StatusNotFound, fmt.Sprintf("Profile not found: %v", err))
 		return
 	}
-	
+
 	// Create tester and run test
 	profileTester := tester.New(30 * time.Second)
-	
+
 	// Test connectivity
 	testResult, err := profileTester.TestConnectivity(&profile.Config)
 	if err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Test failed: %v", err))
 		return
 	}
-	
+
 	result := map[string]interface{}{
-		"profile": name,
-		"success": testResult.StatusCode >= 200 && testResult.StatusCode < 300,
+		"profile":     name,
+		"success":     testResult.StatusCode >= 200 && testResult.StatusCode < 300,
 		"status_code": testResult.StatusCode,
-		"duration": testResult.Duration.Milliseconds(),
-		"message": "Configuration test completed",
-		"timestamp": time.Now(),
+		"duration":    testResult.Duration.Milliseconds(),
+		"message":     "Configuration test completed",
+		"timestamp":   time.Now(),
 	}
-	
+
 	s.writeSuccess(w, "Test completed", result)
 }
 
@@ -343,28 +343,28 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
-	
+
 	// Read multipart form data
 	err := r.ParseMultipartForm(10 << 20) // 10 MB max
 	if err != nil {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Failed to parse form: %v", err))
 		return
 	}
-	
+
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Failed to get file: %v", err))
 		return
 	}
 	defer file.Close()
-	
+
 	// Read file content
 	content, err := io.ReadAll(file)
 	if err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to read file: %v", err))
 		return
 	}
-	
+
 	// TODO: Implement actual import logic using internal/importer
 	// For now, return a placeholder response
 	result := map[string]interface{}{
@@ -372,7 +372,7 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 		"size":     len(content),
 		"message":  "Import functionality will be implemented",
 	}
-	
+
 	s.writeSuccess(w, "Import processed", result)
 }
 
@@ -382,27 +382,27 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
 	}
-	
+
 	// Extract profile name from URL
 	name := strings.TrimPrefix(r.URL.Path, "/api/export/")
 	if name == "" {
 		s.writeError(w, http.StatusBadRequest, "Profile name required")
 		return
 	}
-	
+
 	// Check if profile exists
 	if !s.manager.ProfileExists(name) {
 		s.writeError(w, http.StatusNotFound, "Profile not found")
 		return
 	}
-	
+
 	// TODO: Implement actual export logic using internal/exporter
 	// For now, return a placeholder response
 	result := map[string]interface{}{
 		"profile": name,
 		"message": "Export functionality will be implemented",
 	}
-	
+
 	s.writeSuccess(w, "Export prepared", result)
 }
 
@@ -427,7 +427,7 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 		"workspace_settings":   cfg.WorkspaceSettings,
 		"plugin_configuration": cfg.PluginConfiguration,
 	}
-	
+
 	// Sanitize API key - show only first 8 and last 4 characters
 	if cfg.APIKey != "" {
 		if len(cfg.APIKey) > 12 {
@@ -436,15 +436,15 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 			result["api_key"] = strings.Repeat("*", len(cfg.APIKey))
 		}
 	}
-	
+
 	// Sanitize custom headers
 	if cfg.CustomHeaders != nil {
 		sanitizedHeaders := make(map[string]string)
 		for k, v := range cfg.CustomHeaders {
 			// Don't show sensitive headers
-			if strings.Contains(strings.ToLower(k), "auth") || 
-			   strings.Contains(strings.ToLower(k), "token") ||
-			   strings.Contains(strings.ToLower(k), "key") {
+			if strings.Contains(strings.ToLower(k), "auth") ||
+				strings.Contains(strings.ToLower(k), "token") ||
+				strings.Contains(strings.ToLower(k), "key") {
 				sanitizedHeaders[k] = "[HIDDEN]"
 			} else {
 				sanitizedHeaders[k] = v
@@ -452,7 +452,7 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 		}
 		result["custom_headers"] = sanitizedHeaders
 	}
-	
+
 	return result
 }
 
@@ -462,18 +462,18 @@ func (s *Server) parseProfileFromRequest(data map[string]interface{}) (config.Pr
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
-	
+
 	// Parse basic fields
 	if name, ok := data["name"].(string); ok {
 		profile.Name = name
 	} else {
 		return profile, fmt.Errorf("name is required")
 	}
-	
+
 	if desc, ok := data["description"].(string); ok {
 		profile.Description = desc
 	}
-	
+
 	if tags, ok := data["tags"].([]interface{}); ok {
 		profile.Tags = make([]string, len(tags))
 		for i, tag := range tags {
@@ -482,7 +482,7 @@ func (s *Server) parseProfileFromRequest(data map[string]interface{}) (config.Pr
 			}
 		}
 	}
-	
+
 	// Parse config
 	if configData, ok := data["config"].(map[string]interface{}); ok {
 		profile.Config = s.parseConfig(configData)
@@ -490,14 +490,14 @@ func (s *Server) parseProfileFromRequest(data map[string]interface{}) (config.Pr
 		// Use default config if not provided
 		profile.Config = s.manager.GetEmptyConfig()
 	}
-	
+
 	return profile, nil
 }
 
 // parseConfig converts request config data to config.Config
 func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	cfg := s.manager.GetEmptyConfig()
-	
+
 	// String fields
 	if v, ok := data["api_key"].(string); ok {
 		cfg.APIKey = v
@@ -517,7 +517,7 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	if v, ok := data["output_format"].(string); ok {
 		cfg.OutputFormat = v
 	}
-	
+
 	// Numeric fields
 	if v, ok := data["max_tokens"].(float64); ok {
 		cfg.MaxTokens = int(v)
@@ -531,7 +531,7 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	if v, ok := data["retry_delay"].(float64); ok {
 		cfg.RetryDelay = int(v)
 	}
-	
+
 	// Float fields
 	if v, ok := data["temperature"].(float64); ok {
 		cfg.Temperature = v
@@ -545,7 +545,7 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	if v, ok := data["presence_penalty"].(float64); ok {
 		cfg.PresencePenalty = v
 	}
-	
+
 	// Boolean fields
 	if v, ok := data["enable_streaming"].(bool); ok {
 		cfg.EnableStreaming = v
@@ -553,7 +553,7 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	if v, ok := data["enable_auto_save"].(bool); ok {
 		cfg.EnableAutoSave = v
 	}
-	
+
 	// Map fields
 	if v, ok := data["custom_headers"].(map[string]interface{}); ok {
 		cfg.CustomHeaders = make(map[string]string)
@@ -563,14 +563,14 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 			}
 		}
 	}
-	
+
 	if v, ok := data["workspace_settings"].(map[string]interface{}); ok {
 		cfg.WorkspaceSettings = v
 	}
-	
+
 	if v, ok := data["plugin_configuration"].(map[string]interface{}); ok {
 		cfg.PluginConfiguration = v
 	}
-	
+
 	return cfg
 }

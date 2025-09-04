@@ -52,14 +52,8 @@ func TestNewRealSwitchManager(t *testing.T) {
 		t.Error("vsCodeDir not set")
 	}
 
-	if realSwitchManager.configBackupDir == "" {
-		t.Error("configBackupDir not set")
-	}
-
-	// Verify backup directory was created
-	if _, err := os.Stat(realSwitchManager.configBackupDir); os.IsNotExist(err) {
-		t.Error("Config backup directory was not created")
-	}
+	// Note: configBackupDir field was removed from RealSwitchManager
+	// Backup functionality is handled by the Manager instead
 }
 
 func TestConvertToExtendedConfig(t *testing.T) {
