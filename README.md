@@ -12,6 +12,7 @@ A powerful CLI tool for managing multiple Codex configuration profiles and seaml
 - 🔄 **Import/Export**: Share profiles using `.cxs` files with optional secret exclusion
 - 🧪 **Configuration Testing**: Validate API connectivity and test profile configurations
 - 📝 **Rich CLI Interface**: Interactive commands with prompts, validation, and colorized output
+- 🌐 **Web Interface**: Visual management interface accessible at http://localhost:13500
 - 🔒 **Secure Configuration**: Handles sensitive data with optional exclusion during export
 - 📊 **History & State Tracking**: Keep track of profile changes, usage history, and current state
 - 🌍 **Cross-Platform**: Works seamlessly on macOS, Linux, and Windows
@@ -63,12 +64,46 @@ npm install -g .
    codex-switch list --verbose
    ```
 
-5. **Test your configuration:**
+5. **Start the web interface (optional):**
+   ```bash
+   codex-switch web
+   ```
+
+6. **Test your configuration:**
    ```bash
    codex-switch test
    ```
 
 ## 📚 Commands Reference
+
+### Web Interface
+
+#### `codex-switch web`
+Start a local web server for visual profile management.
+
+```bash
+# Start web interface on default port 13500
+codex-switch web
+
+# Start on custom port
+codex-switch web --port 9090
+
+# Specify custom host
+codex-switch web --host 0.0.0.0 --port 8080
+
+# Don't open browser automatically
+codex-switch web --no-browser
+
+# Enable debug mode for development
+codex-switch web --debug
+```
+
+**Features:**
+- Visual profile creation and editing
+- Easy profile switching with one click
+- Configuration validation and testing
+- Import/export functionality
+- Real-time configuration preview
 
 ### Core Profile Management
 
@@ -97,7 +132,7 @@ codex-switch new empty-profile --empty
 - `-t, --template`: Use template (basic, advanced, development, production, creative, conservative)
 - `-e, --empty`: Create empty profile
 - `-i, --interactive`: Force interactive configuration
-- `-m, --model`: AI model (codex-davinci-002, gpt-3.5-turbo, gpt-4, etc.)
+- `-m, --model`: AI model (gpt-3.5-turbo, gpt-4, gpt-4-turbo, gpt-5, etc.)
 - `--api-key`: OpenAI API key
 - `--base-url`: API base URL (default: https://api.openai.com/v1)
 - `--max-tokens`: Maximum tokens (1-4096)
@@ -209,15 +244,21 @@ codex-switch mv development prod --force
 ```
 
 #### `codex-switch rm <profile-name>`
-Remove a profile permanently.
+Remove a profile permanently with confirmation.
 
 ```bash
-# Remove with confirmation prompt
+# Remove with confirmation prompt (interactive)
 codex-switch rm old-profile
 
 # Force removal without confirmation
 codex-switch rm unused-profile --force
 ```
+
+**Safety Features:**
+- Interactive confirmation prevents accidental deletion
+- Cannot delete currently active profile
+- Provides profile information before deletion
+- Backup recommendations for important profiles
 
 ### Import/Export Operations
 
@@ -511,7 +552,7 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 |-------|------|---------------|-------------|---------|
 | `api_key` | string | - | OpenAI API key | - |
 | `base_url` | string | URL | API endpoint URL | https://api.openai.com/v1 |
-| `model` | string | Model names | AI model identifier | code-davinci-002 |
+| `model` | string | Model names | AI model identifier | gpt-5 |
 | `max_tokens` | integer | 1-4096 | Maximum tokens to generate | 2048 |
 | `temperature` | float | 0.0-2.0 | Creativity/randomness level | 0.7 |
 | `top_p` | float | 0.0-1.0 | Nucleus sampling parameter | 1.0 |
@@ -555,7 +596,22 @@ codex-switch view my-profile --config-only
 curl -I https://api.openai.com/v1/models
 ```
 
-#### 3. VSCode Integration Issues
+#### 3. Web Interface Issues
+```bash
+# Check if port is already in use
+lsof -i :13500
+
+# Start on different port
+codex-switch web --port 8080
+
+# Check web server logs
+codex-switch web --debug
+
+# Access via different host
+codex-switch web --host 0.0.0.0 --port 13500
+```
+
+#### 4. VSCode Integration Issues
 ```bash
 # Skip VSCode integration temporarily
 codex-switch use my-profile --skip-vscode
@@ -566,7 +622,7 @@ code ~/.vscode/settings.json
 # Restart VSCode after profile switch
 ```
 
-#### 4. Permission Errors
+#### 5. Permission Errors
 ```bash
 # Check directory permissions
 ls -la ~/.codex-switch/
@@ -579,7 +635,7 @@ chmod 644 ~/.codex-switch/*.yaml
 codex-switch init --force
 ```
 
-#### 5. Configuration Corruption
+#### 6. Configuration Corruption
 ```bash
 # Restore from backup
 ls ~/.codex-switch/backups/
