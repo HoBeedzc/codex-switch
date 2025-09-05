@@ -25,7 +25,6 @@ type Config struct {
 	APIKey                 string         `yaml:"api_key,omitempty"`
 	BaseURL                string         `yaml:"base_url,omitempty"`
 	Model                  string         `yaml:"model,omitempty"`
-	SystemPrompt           string         `yaml:"system_prompt,omitempty"`
 	LogLevel               string         `yaml:"log_level,omitempty"`
 	OutputFormat           string         `yaml:"output_format,omitempty"`
 	EnableStreaming        bool           `yaml:"enable_streaming,omitempty"`

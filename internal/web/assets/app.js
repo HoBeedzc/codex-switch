@@ -50,7 +50,6 @@ const elements = {
     toggleApiKey: document.getElementById('toggleApiKey'),
     baseUrl: document.getElementById('baseUrl'),
     model: document.getElementById('model'),
-    systemPrompt: document.getElementById('systemPrompt'),
     logLevel: document.getElementById('logLevel'),
     enableStreaming: document.getElementById('enableStreaming'),
     enableAutoSave: document.getElementById('enableAutoSave'),
@@ -434,7 +433,6 @@ function populateForm(profile) {
     elements.apiKey.value = ''; // Don't populate API key for security
     elements.baseUrl.value = config.base_url || '';
     elements.model.value = config.model || '';
-    elements.systemPrompt.value = config.system_prompt || '';
     elements.logLevel.value = config.log_level || '';
     elements.enableStreaming.checked = config.enable_streaming !== false;
     elements.enableAutoSave.checked = config.enable_auto_save !== false;
@@ -465,7 +463,6 @@ async function saveProfile() {
                 api_key: elements.apiKey.value,
                 base_url: elements.baseUrl.value,
                 model: elements.model.value,
-                system_prompt: elements.systemPrompt.value,
                 log_level: elements.logLevel.value,
                 enable_streaming: elements.enableStreaming.checked,
                 enable_auto_save: elements.enableAutoSave.checked

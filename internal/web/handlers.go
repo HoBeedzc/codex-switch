@@ -466,7 +466,6 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 	result := map[string]interface{}{
 		"base_url":                cfg.BaseURL,
 		"model":                   cfg.Model,
-		"system_prompt":           cfg.SystemPrompt,
 		"log_level":               cfg.LogLevel,
 		"output_format":           cfg.OutputFormat,
 		"enable_streaming":        cfg.EnableStreaming,
@@ -540,9 +539,6 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	}
 	if v, ok := data["model"].(string); ok {
 		cfg.Model = v
-	}
-	if v, ok := data["system_prompt"].(string); ok {
-		cfg.SystemPrompt = v
 	}
 	if v, ok := data["log_level"].(string); ok {
 		cfg.LogLevel = v

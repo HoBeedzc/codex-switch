@@ -378,9 +378,6 @@ config:
   frequency_penalty: 0.1
   presence_penalty: 0.1
   
-  # System Behavior
-  system_prompt: "You are a helpful coding assistant focused on clean, efficient code."
-  
   # Feature Toggles
   enable_streaming: true
   enable_auto_save: true
@@ -501,7 +498,6 @@ config:
   model: "gpt-4"
   temperature: 0.9
   max_tokens: 2048
-  system_prompt: "Custom system prompt for specific use case"
 ```
 
 Use custom template:
@@ -547,7 +543,6 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 | `top_p` | float | 0.0-1.0 | Nucleus sampling parameter | 1.0 |
 | `frequency_penalty` | float | -2.0-2.0 | Frequency penalty | 0.0 |
 | `presence_penalty` | float | -2.0-2.0 | Presence penalty | 0.0 |
-| `system_prompt` | string | - | System instruction prompt | - |
 | `enable_streaming` | boolean | true/false | Enable response streaming | true |
 | `enable_auto_save` | boolean | true/false | Auto-save responses | true |
 | `log_level` | string | debug/info/warn/error | Logging verbosity level | info |
