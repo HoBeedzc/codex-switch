@@ -9,8 +9,7 @@ import (
 )
 
 var (
-	skipVSCode  bool
-	backupFirst bool
+	skipVSCode bool
 )
 
 var useCmd = &cobra.Command{
@@ -24,7 +23,6 @@ var useCmd = &cobra.Command{
 
 func init() {
 	useCmd.Flags().BoolVarP(&skipVSCode, "skip-vscode", "", false, "Skip VSCode settings update")
-	useCmd.Flags().BoolVarP(&backupFirst, "backup", "b", true, "Create backup before switching (default: true)")
 
 	rootCmd.AddCommand(useCmd)
 }

@@ -149,9 +149,6 @@ codex-switch use development-env
 # Interactive selection from available profiles
 codex-switch use
 
-# Switch with backup creation
-codex-switch use production --backup
-
 # Skip VSCode settings update
 codex-switch use my-profile --skip-vscode
 ```
@@ -160,7 +157,6 @@ codex-switch use my-profile --skip-vscode
 - Updates `~/.codex/auth.json` with API credentials
 - Updates `~/.codex/config.toml` with model settings
 - Synchronizes VSCode settings (unless `--skip-vscode` is used)
-- Creates automatic backup of previous configuration
 - Updates current profile state
 
 #### `codex-switch list`
@@ -270,7 +266,7 @@ Export profile to shareable file format.
 codex-switch export my-profile
 
 # Export to specific file
-codex-switch export production-config ~/backups/prod.cxs
+codex-switch export production-config ~/exports/prod.cxs
 
 # Include sensitive data (API keys, etc.)
 codex-switch export my-profile --include-secrets
@@ -287,13 +283,13 @@ Import profile from exported file.
 
 ```bash
 # Import with original name
-codex-switch import backup.cxs
+codex-switch import shared-config.cxs
 
 # Import with new name
 codex-switch import shared-config.cxs team-config
 
 # Force overwrite existing profile
-codex-switch import backup.cxs existing-name --force
+codex-switch import shared-config.cxs existing-name --force
 
 # Auto-rename if conflict exists
 codex-switch import config.cxs --rename
@@ -351,8 +347,6 @@ Codex Switch stores all configurations in `~/.codex-switch/` with organized stru
 │   ├── production.yaml
 │   ├── creative.yaml
 │   └── conservative.yaml
-├── backups/              # Automatic configuration backups
-│   └── 2024-01-15_14-30-00/
 ├── state.yaml            # Current active profile and application state
 ├── config.yaml           # Global application settings
 └── history.yaml          # Command and usage history
@@ -481,18 +475,18 @@ codex-switch edit my-team-config  # Add personal API key and preferences
 codex-switch use my-team-config
 ```
 
-### Configuration Backup and Recovery
+### Configuration Export and Sharing
 
 ```bash
-# Export all configurations for backup
-codex-switch list --verbose  # List all profiles
-codex-switch export profile1 backup/profile1.cxs --include-secrets
-codex-switch export profile2 backup/profile2.cxs --include-secrets
+# Export all configurations for sharing
+codex-switch list --verbose  # List all profiles  
+codex-switch export profile1 shared/profile1.cxs --include-secrets
+codex-switch export profile2 shared/profile2.cxs --include-secrets
 
-# Restore from backup on new machine
+# Import on new machine
 codex-switch init
-codex-switch import backup/profile1.cxs
-codex-switch import backup/profile2.cxs
+codex-switch import shared/profile1.cxs
+codex-switch import shared/profile2.cxs
 codex-switch use profile1
 ```
 
@@ -637,11 +631,11 @@ codex-switch init --force
 
 #### 6. Configuration Corruption
 ```bash
-# Restore from backup
-ls ~/.codex-switch/backups/
+# List all available profiles
+codex-switch list --verbose
 
-# Import from exported file
-codex-switch import backup-file.cxs --force
+# Import from exported file  
+codex-switch import exported-file.cxs --force
 
 # Reset to clean state
 rm -rf ~/.codex-switch/

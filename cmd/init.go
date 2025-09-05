@@ -37,7 +37,6 @@ func runInit(cmd *cobra.Command, args []string) error {
 	fmt.Printf("  %s/\n", manager.GetConfigDir())
 	fmt.Printf("  ├── profiles/     # Profile configurations\n")
 	fmt.Printf("  ├── templates/    # Configuration templates\n")
-	fmt.Printf("  ├── backups/      # Profile backups\n")
 	fmt.Printf("  ├── state.yaml    # Current state\n")
 	fmt.Printf("  └── history.yaml  # Command history\n")
 

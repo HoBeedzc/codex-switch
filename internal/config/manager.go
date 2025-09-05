@@ -18,27 +18,26 @@ const (
 	StateFileName    = "state.yaml"
 	ConfigFileName   = "config.yaml"
 	HistoryFileName  = "history.yaml"
-	BackupDirName    = "backups"
 	ExportExtension  = ".cxs"
 )
 
 type Config struct {
-	APIKey              string            `yaml:"api_key,omitempty"`
-	BaseURL             string            `yaml:"base_url,omitempty"`
-	Model               string            `yaml:"model,omitempty"`
-	MaxTokens           int               `yaml:"max_tokens,omitempty"`
-	Temperature         float64           `yaml:"temperature,omitempty"`
-	TopP                float64           `yaml:"top_p,omitempty"`
-	FrequencyPenalty    float64           `yaml:"frequency_penalty,omitempty"`
-	PresencePenalty     float64           `yaml:"presence_penalty,omitempty"`
-	SystemPrompt        string            `yaml:"system_prompt,omitempty"`
-	CustomHeaders       map[string]string `yaml:"custom_headers,omitempty"`
-	Timeout             int               `yaml:"timeout,omitempty"`
-	RetryAttempts       int               `yaml:"retry_attempts,omitempty"`
-	RetryDelay          int               `yaml:"retry_delay,omitempty"`
-	LogLevel            string            `yaml:"log_level,omitempty"`
-	OutputFormat        string            `yaml:"output_format,omitempty"`
-	EnableStreaming     bool              `yaml:"enable_streaming,omitempty"`
+	APIKey                 string            `yaml:"api_key,omitempty"`
+	BaseURL                string            `yaml:"base_url,omitempty"`
+	Model                  string            `yaml:"model,omitempty"`
+	MaxTokens              int               `yaml:"max_tokens,omitempty"`
+	Temperature            float64           `yaml:"temperature,omitempty"`
+	TopP                   float64           `yaml:"top_p,omitempty"`
+	FrequencyPenalty       float64           `yaml:"frequency_penalty,omitempty"`
+	PresencePenalty        float64           `yaml:"presence_penalty,omitempty"`
+	SystemPrompt           string            `yaml:"system_prompt,omitempty"`
+	CustomHeaders          map[string]string `yaml:"custom_headers,omitempty"`
+	Timeout                int               `yaml:"timeout,omitempty"`
+	RetryAttempts          int               `yaml:"retry_attempts,omitempty"`
+	RetryDelay             int               `yaml:"retry_delay,omitempty"`
+	LogLevel               string            `yaml:"log_level,omitempty"`
+	OutputFormat           string            `yaml:"output_format,omitempty"`
+	EnableStreaming        bool              `yaml:"enable_streaming,omitempty"`
 	EnableAutoSave         bool              `yaml:"enable_auto_save,omitempty"`
 	ModelReasoningEffort   string            `yaml:"model_reasoning_effort,omitempty"`
 	DisableResponseStorage bool              `yaml:"disable_response_storage,omitempty"`
@@ -78,7 +77,6 @@ type Manager struct {
 	templatesDir string
 	stateFile    string
 	historyFile  string
-	backupDir    string
 }
 
 func NewManager() (*Manager, error) {
@@ -90,7 +88,6 @@ func NewManager() (*Manager, error) {
 	baseDir := filepath.Join(homeDir, ConfigDirName)
 	profilesDir := filepath.Join(baseDir, ProfilesDirName)
 	templatesDir := filepath.Join(baseDir, TemplatesDirName)
-	backupDir := filepath.Join(baseDir, BackupDirName)
 	stateFile := filepath.Join(baseDir, StateFileName)
 	historyFile := filepath.Join(baseDir, HistoryFileName)
 
@@ -100,7 +97,6 @@ func NewManager() (*Manager, error) {
 		templatesDir: templatesDir,
 		stateFile:    stateFile,
 		historyFile:  historyFile,
-		backupDir:    backupDir,
 	}
 
 	return manager, nil
@@ -111,7 +107,6 @@ func (m *Manager) Initialize() error {
 		m.baseDir,
 		m.profilesDir,
 		m.templatesDir,
-		m.backupDir,
 	}
 
 	for _, dir := range dirs {
@@ -264,13 +259,6 @@ func (m *Manager) SaveProfile(profile *Profile) error {
 
 	profilePath := filepath.Join(m.profilesDir, profile.Name+".yaml")
 
-	// Create backup if profile exists
-	if _, err := os.Stat(profilePath); err == nil {
-		if err := m.createBackup(profile.Name); err != nil {
-			return fmt.Errorf("failed to create backup: %w", err)
-		}
-	}
-
 	data, err := yaml.Marshal(profile)
 	if err != nil {
 		return fmt.Errorf("failed to marshal profile: %w", err)
@@ -296,11 +284,6 @@ func (m *Manager) DeleteProfile(name string) error {
 	// Check if profile exists
 	if _, err := os.Stat(profilePath); os.IsNotExist(err) {
 		return fmt.Errorf("profile '%s' does not exist", name)
-	}
-
-	// Create backup before deletion
-	if err := m.createBackup(name); err != nil {
-		return fmt.Errorf("failed to create backup before deletion: %w", err)
 	}
 
 	// Check if this is the current profile
@@ -438,20 +421,6 @@ func (m *Manager) saveState(state State) error {
 	}
 
 	return os.WriteFile(m.stateFile, data, 0644)
-}
-
-func (m *Manager) createBackup(profileName string) error {
-	srcPath := filepath.Join(m.profilesDir, profileName+".yaml")
-	timestamp := time.Now().Format("20060102_150405")
-	backupName := fmt.Sprintf("%s_%s.yaml", profileName, timestamp)
-	backupPath := filepath.Join(m.backupDir, backupName)
-
-	data, err := os.ReadFile(srcPath)
-	if err != nil {
-		return err
-	}
-
-	return os.WriteFile(backupPath, data, 0644)
 }
 
 func (m *Manager) addHistoryEntry(profile, action, details string) {

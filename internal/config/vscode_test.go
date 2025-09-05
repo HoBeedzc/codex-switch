@@ -35,11 +35,6 @@ func TestNewVSCodeManager(t *testing.T) {
 	if manager.userSettingsPath != expectedPath {
 		t.Errorf("Expected settings path %s, got %s", expectedPath, manager.userSettingsPath)
 	}
-
-	// Verify backup directory exists
-	if _, err := os.Stat(filepath.Dir(manager.backupPath)); os.IsNotExist(err) {
-		t.Error("Backup directory was not created")
-	}
 }
 
 func getExpectedVSCodePath(homeDir string) string {

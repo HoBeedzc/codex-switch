@@ -12,7 +12,7 @@ var rmCmd = &cobra.Command{
 	Use:     "rm [profile-name]",
 	Aliases: []string{"remove", "delete"},
 	Short:   "Remove a profile",
-	Long: `Remove an existing profile. This action cannot be undone (though a backup is created).
+	Long: `Remove an existing profile. This action cannot be undone.
 
 Options:
 • No arguments: Interactive selection menu will be displayed

@@ -9,14 +9,14 @@ import (
 
 // CodexConfig represents the codex-specific configuration
 type CodexConfig struct {
-	ConfigName           string `yaml:"config_name,omitempty" toml:"config_name,omitempty"`
-	ModelProvider        string `yaml:"model_provider,omitempty" toml:"model_provider,omitempty"`
-	Model                string `yaml:"model,omitempty" toml:"model,omitempty"`
-	ModelReasoningEffort string `yaml:"model_reasoning_effort,omitempty" toml:"model_reasoning_effort,omitempty"`
-	WireAPI              string `yaml:"wire_api,omitempty" toml:"wire_api,omitempty"`
-	EnvKey               string `yaml:"env_key,omitempty" toml:"env_key,omitempty"`
-	BaseURL              string `yaml:"base_url,omitempty" toml:"base_url,omitempty"`
-	DisableResponseStorage bool `yaml:"disable_response_storage,omitempty" toml:"disable_response_storage,omitempty"`
+	ConfigName             string `yaml:"config_name,omitempty" toml:"config_name,omitempty"`
+	ModelProvider          string `yaml:"model_provider,omitempty" toml:"model_provider,omitempty"`
+	Model                  string `yaml:"model,omitempty" toml:"model,omitempty"`
+	ModelReasoningEffort   string `yaml:"model_reasoning_effort,omitempty" toml:"model_reasoning_effort,omitempty"`
+	WireAPI                string `yaml:"wire_api,omitempty" toml:"wire_api,omitempty"`
+	EnvKey                 string `yaml:"env_key,omitempty" toml:"env_key,omitempty"`
+	BaseURL                string `yaml:"base_url,omitempty" toml:"base_url,omitempty"`
+	DisableResponseStorage bool   `yaml:"disable_response_storage,omitempty" toml:"disable_response_storage,omitempty"`
 }
 
 // VSCodeConfig represents VSCode-specific settings
@@ -165,14 +165,14 @@ func (rsm *RealSwitchManager) convertToExtendedConfig(profile *Profile) (*Extend
 	// Fallback: Create default codex config from basic profile data if none exists
 	if extended.CodexConfig == nil {
 		extended.CodexConfig = &CodexConfig{
-			ConfigName:             profile.Name,    // Use profile name as config_name
-			ModelProvider:          profile.Name,    // Use profile name as model_provider
-			Model:                  "gpt-5",         // Default model
-			ModelReasoningEffort:   "medium",        // Default reasoning effort
-			WireAPI:                "responses",     // Default wire API
+			ConfigName:             profile.Name,     // Use profile name as config_name
+			ModelProvider:          profile.Name,     // Use profile name as model_provider
+			Model:                  "gpt-5",          // Default model
+			ModelReasoningEffort:   "medium",         // Default reasoning effort
+			WireAPI:                "responses",      // Default wire API
 			EnvKey:                 "OPENAI_API_KEY", // Default env key
 			BaseURL:                profile.Config.BaseURL,
-			DisableResponseStorage: true,            // Set disable_response_storage to true
+			DisableResponseStorage: true, // Set disable_response_storage to true
 		}
 	}
 

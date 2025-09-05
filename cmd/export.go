@@ -14,7 +14,7 @@ import (
 var exportCmd = &cobra.Command{
 	Use:   "export <profile-name> [output-file]",
 	Short: "Export a profile to a file",
-	Long:  `Export a profile configuration to a .cxs file for sharing or backup purposes.`,
+	Long:  `Export a profile configuration to a .cxs file for sharing purposes.`,
 	Args:  cobra.RangeArgs(1, 2),
 	RunE:  runExport,
 }

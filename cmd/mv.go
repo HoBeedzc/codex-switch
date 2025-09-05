@@ -9,17 +9,25 @@ import (
 )
 
 var mvCmd = &cobra.Command{
-	Use:   "mv <old-name> <new-name>",
+	Use:   "mv [old-name] [new-name]",
 	Short: "Rename a profile",
-	Long:  `Rename an existing profile. This updates the profile name and maintains all configuration settings.`,
-	Args:  cobra.ExactArgs(2),
-	RunE:  runMove,
+	Long: `Rename an existing profile. This updates the profile name and maintains all configuration settings.
+
+Options:
+• No arguments: Interactive selection for both source and destination
+• old-name: Specify source profile, interactive selection for destination  
+• old-name new-name: Specify both source and destination profiles
+• --interactive/-i: Force interactive mode even when arguments are provided
+• --force/-f: Overwrite destination if it exists without confirmation`,
+	Args: cobra.MaximumNArgs(2),
+	RunE: runMove,
 }
 
 func init() {
 	rootCmd.AddCommand(mvCmd)
 
 	mvCmd.Flags().BoolP("force", "f", false, "Overwrite destination if it exists")
+	mvCmd.Flags().BoolP("interactive", "i", false, "Prompt before operations")
 }
 
 func runMove(cmd *cobra.Command, args []string) error {
@@ -32,20 +40,90 @@ func runMove(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to initialize config directory: %w", err)
 	}
 
-	oldName := args[0]
-	newName := args[1]
 	force, _ := cmd.Flags().GetBool("force")
+	interactive, _ := cmd.Flags().GetBool("interactive")
+
+	var oldName, newName string
+
+	// Get list of profiles for interactive selection
+	profiles, err := manager.ListProfiles()
+	if err != nil {
+		return fmt.Errorf("failed to list profiles: %w", err)
+	}
+
+	if len(profiles) == 0 {
+		fmt.Println("No profiles found. Use 'codex-switch new' to create your first profile.")
+		return nil
+	}
+
+	// Determine source profile
+	if len(args) >= 1 && !interactive {
+		oldName = args[0]
+	} else {
+		// Interactive selection for source profile
+		currentProfileName, _ := manager.GetCurrentProfileName()
+
+		var displayOptions []string
+		var profileNames []string
+		for _, profile := range profiles {
+			isCurrent := profile.Name == currentProfileName
+			displayName := profile.Name
+			if isCurrent {
+				displayName += " (current)"
+			}
+			if profile.Description != "" {
+				displayName += " - " + profile.Description
+			}
+			displayOptions = append(displayOptions, displayName)
+			profileNames = append(profileNames, profile.Name)
+		}
+
+		selectedDisplay, err := ui.PromptForSelection("Select source profile to rename", displayOptions, 0)
+		if err != nil {
+			return fmt.Errorf("failed to select source profile: %w", err)
+		}
+
+		// Find the corresponding profile name
+		for i, display := range displayOptions {
+			if display == selectedDisplay {
+				oldName = profileNames[i]
+				break
+			}
+		}
+	}
 
 	// Check if source profile exists
 	if !manager.ProfileExists(oldName) {
-		return fmt.Errorf("profile '%s' does not exist", oldName)
+		return fmt.Errorf("source profile '%s' does not exist", oldName)
+	}
+
+	// Determine destination name
+	if len(args) >= 2 && !interactive {
+		newName = args[1]
+	} else {
+		// Interactive input for destination name
+		newName, err = ui.PromptForString(fmt.Sprintf("Enter new name for profile '%s'", oldName), "")
+		if err != nil {
+			return fmt.Errorf("failed to get new profile name: %w", err)
+		}
+
+		if newName == "" {
+			fmt.Println("Rename operation cancelled - no name provided.")
+			return nil
+		}
+	}
+
+	// Prevent renaming to the same name
+	if oldName == newName {
+		fmt.Printf("Source and destination names are the same ('%s'). Nothing to do.\n", oldName)
+		return nil
 	}
 
 	// Check if destination profile exists
 	if manager.ProfileExists(newName) {
 		if !force {
 			overwrite, err := ui.PromptForConfirmation(
-				fmt.Sprintf("Profile '%s' already exists. Overwrite?", newName), false)
+				fmt.Sprintf("Destination profile '%s' already exists. This will permanently delete it. Continue?", newName), false)
 			if err != nil {
 				return err
 			}
