@@ -25,11 +25,6 @@ type Config struct {
 	APIKey                 string            `yaml:"api_key,omitempty"`
 	BaseURL                string            `yaml:"base_url,omitempty"`
 	Model                  string            `yaml:"model,omitempty"`
-	MaxTokens              int               `yaml:"max_tokens,omitempty"`
-	Temperature            float64           `yaml:"temperature,omitempty"`
-	TopP                   float64           `yaml:"top_p,omitempty"`
-	FrequencyPenalty       float64           `yaml:"frequency_penalty,omitempty"`
-	PresencePenalty        float64           `yaml:"presence_penalty,omitempty"`
 	SystemPrompt           string            `yaml:"system_prompt,omitempty"`
 	CustomHeaders          map[string]string `yaml:"custom_headers,omitempty"`
 	Timeout                int               `yaml:"timeout,omitempty"`

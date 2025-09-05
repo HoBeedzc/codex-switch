@@ -74,10 +74,8 @@ func TestProfileOperations(t *testing.T) {
 		Name:        "test-profile",
 		Description: "Test profile",
 		Config: Config{
-			Model:       "test-model",
-			BaseURL:     "https://api.test.com",
-			MaxTokens:   1024,
-			Temperature: 0.7,
+			Model:   "test-model",
+			BaseURL: "https://api.test.com",
 		},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
@@ -225,14 +223,6 @@ func TestEmptyConfig(t *testing.T) {
 	}
 
 	// Check that optional values are NOT set (empty config template)
-	if config.MaxTokens != 0 {
-		t.Error("Expected MaxTokens to be empty in template config")
-	}
-
-	if config.Temperature != 0 {
-		t.Error("Expected Temperature to be empty in template config")
-	}
-
 	if config.APIKey != "" {
 		t.Error("Expected APIKey to be empty in template config")
 	}

@@ -464,23 +464,20 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 // sanitizeConfig removes sensitive information from config
 func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 	result := map[string]interface{}{
-		"base_url":             cfg.BaseURL,
-		"model":                cfg.Model,
-		"max_tokens":           cfg.MaxTokens,
-		"temperature":          cfg.Temperature,
-		"top_p":                cfg.TopP,
-		"frequency_penalty":    cfg.FrequencyPenalty,
-		"presence_penalty":     cfg.PresencePenalty,
-		"system_prompt":        cfg.SystemPrompt,
-		"timeout":              cfg.Timeout,
-		"retry_attempts":       cfg.RetryAttempts,
-		"retry_delay":          cfg.RetryDelay,
-		"log_level":            cfg.LogLevel,
-		"output_format":        cfg.OutputFormat,
-		"enable_streaming":     cfg.EnableStreaming,
-		"enable_auto_save":     cfg.EnableAutoSave,
-		"workspace_settings":   cfg.WorkspaceSettings,
-		"plugin_configuration": cfg.PluginConfiguration,
+		"base_url":                cfg.BaseURL,
+		"model":                   cfg.Model,
+		"system_prompt":           cfg.SystemPrompt,
+		"timeout":                 cfg.Timeout,
+		"retry_attempts":          cfg.RetryAttempts,
+		"retry_delay":             cfg.RetryDelay,
+		"log_level":               cfg.LogLevel,
+		"output_format":           cfg.OutputFormat,
+		"enable_streaming":        cfg.EnableStreaming,
+		"enable_auto_save":        cfg.EnableAutoSave,
+		"model_reasoning_effort":  cfg.ModelReasoningEffort,
+		"disable_response_storage": cfg.DisableResponseStorage,
+		"workspace_settings":      cfg.WorkspaceSettings,
+		"plugin_configuration":    cfg.PluginConfiguration,
 	}
 
 	// Sanitize API key - show only first 8 and last 4 characters
@@ -572,11 +569,11 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	if v, ok := data["output_format"].(string); ok {
 		cfg.OutputFormat = v
 	}
+	if v, ok := data["model_reasoning_effort"].(string); ok {
+		cfg.ModelReasoningEffort = v
+	}
 
 	// Numeric fields
-	if v, ok := data["max_tokens"].(float64); ok {
-		cfg.MaxTokens = int(v)
-	}
 	if v, ok := data["timeout"].(float64); ok {
 		cfg.Timeout = int(v)
 	}
@@ -587,26 +584,15 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 		cfg.RetryDelay = int(v)
 	}
 
-	// Float fields
-	if v, ok := data["temperature"].(float64); ok {
-		cfg.Temperature = v
-	}
-	if v, ok := data["top_p"].(float64); ok {
-		cfg.TopP = v
-	}
-	if v, ok := data["frequency_penalty"].(float64); ok {
-		cfg.FrequencyPenalty = v
-	}
-	if v, ok := data["presence_penalty"].(float64); ok {
-		cfg.PresencePenalty = v
-	}
-
 	// Boolean fields
 	if v, ok := data["enable_streaming"].(bool); ok {
 		cfg.EnableStreaming = v
 	}
 	if v, ok := data["enable_auto_save"].(bool); ok {
 		cfg.EnableAutoSave = v
+	}
+	if v, ok := data["disable_response_storage"].(bool); ok {
+		cfg.DisableResponseStorage = v
 	}
 
 	// Map fields

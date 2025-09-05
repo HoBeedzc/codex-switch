@@ -50,13 +50,8 @@ const elements = {
     toggleApiKey: document.getElementById('toggleApiKey'),
     baseUrl: document.getElementById('baseUrl'),
     model: document.getElementById('model'),
-    maxTokens: document.getElementById('maxTokens'),
-    temperature: document.getElementById('temperature'),
-    topP: document.getElementById('topP'),
     timeout: document.getElementById('timeout'),
     systemPrompt: document.getElementById('systemPrompt'),
-    frequencyPenalty: document.getElementById('frequencyPenalty'),
-    presencePenalty: document.getElementById('presencePenalty'),
     retryAttempts: document.getElementById('retryAttempts'),
     logLevel: document.getElementById('logLevel'),
     enableStreaming: document.getElementById('enableStreaming'),
@@ -312,14 +307,6 @@ function renderProfiles(profilesToRender) {
                     <span class="profile-detail-value">${sanitizeHtml(profile.config.model || 'N/A')}</span>
                 </div>
                 <div class="profile-detail">
-                    <span class="profile-detail-label">Temperature:</span>
-                    <span class="profile-detail-value">${profile.config.temperature || 0}</span>
-                </div>
-                <div class="profile-detail">
-                    <span class="profile-detail-label">Max Tokens:</span>
-                    <span class="profile-detail-value">${profile.config.max_tokens || 'N/A'}</span>
-                </div>
-                <div class="profile-detail">
                     <span class="profile-detail-label">Updated:</span>
                     <span class="profile-detail-value">${formatTimeAgo(profile.updated_at)}</span>
                 </div>
@@ -433,12 +420,7 @@ function resetForm() {
     // Set default values
     elements.baseUrl.value = 'https://api.codex.com/v1';
     elements.model.value = 'codex-davinci-002';
-    elements.maxTokens.value = '2048';
-    elements.temperature.value = '0.7';
-    elements.topP.value = '1.0';
     elements.timeout.value = '30';
-    elements.frequencyPenalty.value = '0';
-    elements.presencePenalty.value = '0';
     elements.retryAttempts.value = '3';
     elements.logLevel.value = 'info';
     elements.enableStreaming.checked = true;
@@ -456,13 +438,8 @@ function populateForm(profile) {
     elements.apiKey.value = ''; // Don't populate API key for security
     elements.baseUrl.value = config.base_url || '';
     elements.model.value = config.model || '';
-    elements.maxTokens.value = config.max_tokens || '';
-    elements.temperature.value = config.temperature || '';
-    elements.topP.value = config.top_p || '';
     elements.timeout.value = config.timeout || '';
     elements.systemPrompt.value = config.system_prompt || '';
-    elements.frequencyPenalty.value = config.frequency_penalty || '';
-    elements.presencePenalty.value = config.presence_penalty || '';
     elements.retryAttempts.value = config.retry_attempts || '';
     elements.logLevel.value = config.log_level || '';
     elements.enableStreaming.checked = config.enable_streaming !== false;
@@ -494,13 +471,8 @@ async function saveProfile() {
                 api_key: elements.apiKey.value,
                 base_url: elements.baseUrl.value,
                 model: elements.model.value,
-                max_tokens: parseInt(elements.maxTokens.value) || 2048,
-                temperature: parseFloat(elements.temperature.value) || 0.7,
-                top_p: parseFloat(elements.topP.value) || 1.0,
                 timeout: parseInt(elements.timeout.value) || 30,
                 system_prompt: elements.systemPrompt.value,
-                frequency_penalty: parseFloat(elements.frequencyPenalty.value) || 0,
-                presence_penalty: parseFloat(elements.presencePenalty.value) || 0,
                 retry_attempts: parseInt(elements.retryAttempts.value) || 3,
                 log_level: elements.logLevel.value,
                 enable_streaming: elements.enableStreaming.checked,

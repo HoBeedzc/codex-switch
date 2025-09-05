@@ -28,8 +28,6 @@ func init() {
 	newCmd.Flags().StringP("model", "m", "", "Codex model to use")
 	newCmd.Flags().String("api-key", "", "API key")
 	newCmd.Flags().String("base-url", "", "Base URL for API")
-	newCmd.Flags().Int("max-tokens", 0, "Maximum tokens")
-	newCmd.Flags().Float64("temperature", 0, "Temperature setting")
 	newCmd.Flags().StringSlice("tags", []string{}, "Tags for the profile")
 }
 

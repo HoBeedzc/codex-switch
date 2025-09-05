@@ -32,9 +32,6 @@ func TestImportProfileJSON(t *testing.T) {
 				Model:         "gpt-4",
 				BaseURL:       "https://api.openai.com/v1",
 				APIKey:        "imported-key",
-				MaxTokens:     2048,
-				Temperature:   0.8,
-				TopP:          0.9,
 				Timeout:       30,
 				RetryAttempts: 3,
 				RetryDelay:    1000,
@@ -76,8 +73,8 @@ func TestImportProfileJSON(t *testing.T) {
 		t.Errorf("Expected model 'gpt-4', got %s", profile.Config.Model)
 	}
 
-	if profile.Config.Temperature != 0.8 {
-		t.Errorf("Expected temperature 0.8, got %f", profile.Config.Temperature)
+	if profile.Config.APIKey != "imported-key" {
+		t.Errorf("Expected API key 'imported-key', got %s", profile.Config.APIKey)
 	}
 
 	if profile.Config.CustomHeaders["User-Agent"] != "imported-agent" {
@@ -96,10 +93,8 @@ func TestImportProfileYAML(t *testing.T) {
 			Name:        "yaml-imported",
 			Description: "YAML imported profile",
 			Config: config.Config{
-				Model:       "gpt-3.5-turbo",
-				BaseURL:     "https://api.openai.com/v1",
-				MaxTokens:   1024,
-				Temperature: 0.5,
+				Model:   "gpt-3.5-turbo",
+				BaseURL: "https://api.openai.com/v1",
 			},
 		},
 	}
@@ -218,9 +213,6 @@ func TestValidateProfile(t *testing.T) {
 		Name: "valid-profile",
 		Config: config.Config{
 			BaseURL:       "https://api.openai.com/v1",
-			MaxTokens:     2048,
-			Temperature:   0.7,
-			TopP:          0.9,
 			Timeout:       30,
 			RetryAttempts: 3,
 			RetryDelay:    1000,
@@ -257,44 +249,8 @@ func TestValidateProfile(t *testing.T) {
 		t.Error("Expected validation to fail for invalid BaseURL")
 	}
 
-	// Test negative MaxTokens
-	invalidProfile.Config.BaseURL = "https://valid.url"
-	invalidProfile.Config.MaxTokens = -1
-	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for negative MaxTokens")
-	}
-
-	// Test invalid temperature
-	invalidProfile.Config.MaxTokens = 0
-	invalidProfile.Config.Temperature = 3.0 // > 2
-	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for temperature > 2")
-	}
-
-	invalidProfile.Config.Temperature = -0.1 // < 0
-	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for temperature < 0")
-	}
-
-	// Test invalid TopP
-	invalidProfile.Config.Temperature = 0.7
-	invalidProfile.Config.TopP = 1.5 // > 1
-	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for TopP > 1")
-	}
-
-	invalidProfile.Config.TopP = -0.1 // < 0
-	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for TopP < 0")
-	}
-
 	// Test negative timeout
-	invalidProfile.Config.TopP = 0.9
+	invalidProfile.Config.BaseURL = "https://valid.url"
 	invalidProfile.Config.Timeout = -1
 	err = importer.validateProfile(invalidProfile)
 	if err == nil {

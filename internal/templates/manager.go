@@ -38,8 +38,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			FrequencyPenalty:       0.1,
-			PresencePenalty:        0.1,
 			EnableStreaming:        true,
 			EnableAutoSave:         true,
 			LogLevel:               "debug",
@@ -73,8 +71,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			FrequencyPenalty:       0.0,
-			PresencePenalty:        0.0,
 			EnableStreaming:        true,
 			EnableAutoSave:         true,
 			LogLevel:               "warn",
@@ -93,8 +89,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			FrequencyPenalty:       0.2,
-			PresencePenalty:        0.3,
 			EnableStreaming:        true,
 			EnableAutoSave:         false,
 			LogLevel:               "info",

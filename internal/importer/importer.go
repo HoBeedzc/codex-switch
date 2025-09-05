@@ -96,18 +96,6 @@ func (i *Importer) validateProfile(profile *config.Profile) error {
 		}
 	}
 
-	if profile.Config.MaxTokens < 0 {
-		return fmt.Errorf("max tokens cannot be negative")
-	}
-
-	if profile.Config.Temperature < 0 || profile.Config.Temperature > 2 {
-		return fmt.Errorf("temperature must be between 0 and 2")
-	}
-
-	if profile.Config.TopP < 0 || profile.Config.TopP > 1 {
-		return fmt.Errorf("top_p must be between 0 and 1")
-	}
-
 	if profile.Config.Timeout < 0 {
 		return fmt.Errorf("timeout cannot be negative")
 	}

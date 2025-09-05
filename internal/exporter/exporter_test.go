@@ -25,11 +25,9 @@ func TestExportProfileJSON(t *testing.T) {
 		Name:        "test-profile",
 		Description: "Test profile for export",
 		Config: config.Config{
-			Model:       "gpt-3.5-turbo",
-			BaseURL:     "https://api.openai.com/v1",
-			APIKey:      "test-secret-key",
-			MaxTokens:   2048,
-			Temperature: 0.7,
+			Model:   "gpt-3.5-turbo",
+			BaseURL: "https://api.openai.com/v1",
+			APIKey:  "test-secret-key",
 			CustomHeaders: map[string]string{
 				"User-Agent":    "codex-switch",
 				"X-API-Key":     "secret-header",
@@ -135,10 +133,8 @@ func TestExportProfileYAML(t *testing.T) {
 		Name:        "yaml-profile",
 		Description: "YAML export test",
 		Config: config.Config{
-			Model:       "gpt-4",
-			BaseURL:     "https://api.openai.com/v1",
-			MaxTokens:   4096,
-			Temperature: 0.5,
+			Model:   "gpt-4",
+			BaseURL: "https://api.openai.com/v1",
 		},
 	}
 

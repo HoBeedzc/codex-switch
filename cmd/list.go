@@ -145,15 +145,6 @@ func printProfile(profile *config.Profile, isCurrent bool, verbose bool) {
 		if profile.Config.BaseURL != "" {
 			fmt.Printf("  Base URL: %s\n", profile.Config.BaseURL)
 		}
-		if profile.Config.MaxTokens > 0 {
-			fmt.Printf("  Max Tokens: %d\n", profile.Config.MaxTokens)
-		}
-		if profile.Config.Temperature > 0 {
-			fmt.Printf("  Temperature: %.2f\n", profile.Config.Temperature)
-		}
-		if profile.Config.TopP > 0 {
-			fmt.Printf("  Top P: %.2f\n", profile.Config.TopP)
-		}
 		if profile.Config.Timeout > 0 {
 			fmt.Printf("  Timeout: %ds\n", profile.Config.Timeout)
 		}
