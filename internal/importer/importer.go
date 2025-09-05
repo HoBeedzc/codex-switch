@@ -96,18 +96,6 @@ func (i *Importer) validateProfile(profile *config.Profile) error {
 		}
 	}
 
-	if profile.Config.Timeout < 0 {
-		return fmt.Errorf("timeout cannot be negative")
-	}
-
-	if profile.Config.RetryAttempts < 0 {
-		return fmt.Errorf("retry attempts cannot be negative")
-	}
-
-	if profile.Config.RetryDelay < 0 {
-		return fmt.Errorf("retry delay cannot be negative")
-	}
-
 	return nil
 }
 

@@ -380,9 +380,6 @@ config:
   
   # System Behavior
   system_prompt: "You are a helpful coding assistant focused on clean, efficient code."
-  timeout: 60
-  retry_attempts: 3
-  retry_delay: 2
   
   # Feature Toggles
   enable_streaming: true
@@ -391,11 +388,11 @@ config:
   # Output Configuration
   log_level: "debug"
   output_format: "json"
-  
-  # Custom Headers
-  custom_headers:
-    User-Agent: "codex-switch/1.0.0"
-    X-Custom-Header: "development-mode"
+```
+
+### Workspace Integration
+
+```yaml
   
   # Workspace Integration
   workspace_settings:
@@ -505,8 +502,6 @@ config:
   temperature: 0.9
   max_tokens: 2048
   system_prompt: "Custom system prompt for specific use case"
-  custom_headers:
-    X-Custom-Environment: "specialized"
 ```
 
 Use custom template:
@@ -553,14 +548,10 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 | `frequency_penalty` | float | -2.0-2.0 | Frequency penalty | 0.0 |
 | `presence_penalty` | float | -2.0-2.0 | Presence penalty | 0.0 |
 | `system_prompt` | string | - | System instruction prompt | - |
-| `timeout` | integer | 1-300 | Request timeout (seconds) | 30 |
-| `retry_attempts` | integer | 0-10 | Number of retry attempts | 3 |
-| `retry_delay` | integer | 1-60 | Delay between retries (seconds) | 1 |
 | `enable_streaming` | boolean | true/false | Enable response streaming | true |
 | `enable_auto_save` | boolean | true/false | Auto-save responses | true |
 | `log_level` | string | debug/info/warn/error | Logging verbosity level | info |
 | `output_format` | string | json/text | Response format | json |
-| `custom_headers` | map | - | Additional HTTP headers | {} |
 
 ## 🐛 Troubleshooting
 

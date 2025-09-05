@@ -57,31 +57,6 @@ func TestTestConnectivity(t *testing.T) {
 	}
 }
 
-func TestTestConnectivityWithCustomHeaders(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Check custom headers
-		if r.Header.Get("X-Custom-Header") != "test-value" {
-			t.Errorf("Expected custom header, got %s", r.Header.Get("X-Custom-Header"))
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-
-	cfg := &config.Config{
-		BaseURL: server.URL,
-		CustomHeaders: map[string]string{
-			"X-Custom-Header": "test-value",
-		},
-	}
-
-	tester := New(5 * time.Second)
-	_, err := tester.TestConnectivity(cfg)
-
-	if err != nil {
-		t.Fatalf("Connectivity test with custom headers failed: %v", err)
-	}
-}
-
 func TestTestConnectivityNoBaseURL(t *testing.T) {
 	cfg := &config.Config{}
 
@@ -193,31 +168,6 @@ func TestTestAuthentication(t *testing.T) {
 
 	if result.StatusCode != http.StatusOK {
 		t.Errorf("Expected status 200, got %d", result.StatusCode)
-	}
-}
-
-func TestTestAuthenticationWithCustomHeaders(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Custom-Auth") != "custom-value" {
-			t.Errorf("Expected custom auth header, got %s", r.Header.Get("X-Custom-Auth"))
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer server.Close()
-
-	cfg := &config.Config{
-		BaseURL: server.URL,
-		APIKey:  "test-key",
-		CustomHeaders: map[string]string{
-			"X-Custom-Auth": "custom-value",
-		},
-	}
-
-	tester := New(5 * time.Second)
-	_, err := tester.TestAuthentication(cfg)
-
-	if err != nil {
-		t.Fatalf("Authentication test with custom headers failed: %v", err)
 	}
 }
 

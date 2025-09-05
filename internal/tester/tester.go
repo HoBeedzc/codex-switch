@@ -41,13 +41,6 @@ func (t *Tester) TestConnectivity(cfg *config.Config) (*TestResult, error) {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
-	// Add custom headers if configured
-	if cfg.CustomHeaders != nil {
-		for key, value := range cfg.CustomHeaders {
-			req.Header.Set(key, value)
-		}
-	}
-
 	start := time.Now()
 	resp, err := t.client.Do(req)
 	duration := time.Since(start)
@@ -92,13 +85,6 @@ func (t *Tester) TestAuthentication(cfg *config.Config) (*TestResult, error) {
 	req.Header.Set("Authorization", "Bearer "+cfg.APIKey)
 	req.Header.Set("Content-Type", "application/json")
 
-	// Add custom headers if configured
-	if cfg.CustomHeaders != nil {
-		for key, value := range cfg.CustomHeaders {
-			req.Header.Set(key, value)
-		}
-	}
-
 	start := time.Now()
 	resp, err := t.client.Do(req)
 	duration := time.Since(start)
@@ -140,13 +126,6 @@ func (t *Tester) TestModel(cfg *config.Config) (*TestResult, error) {
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-
-	// Add custom headers if configured
-	if cfg.CustomHeaders != nil {
-		for key, value := range cfg.CustomHeaders {
-			req.Header.Set(key, value)
-		}
-	}
 
 	start := time.Now()
 	resp, err := t.client.Do(req)

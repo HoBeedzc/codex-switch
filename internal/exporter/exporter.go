@@ -37,17 +37,6 @@ func (e *Exporter) ExportProfile(profile *config.Profile, outputPath string, inc
 	// Remove sensitive data if not including secrets
 	if !includeSecrets {
 		exportProfile.Config.APIKey = ""
-
-		// Clear any custom headers that might contain sensitive data
-		if exportProfile.Config.CustomHeaders != nil {
-			sanitizedHeaders := make(map[string]string)
-			for key, value := range exportProfile.Config.CustomHeaders {
-				if !isSensitiveHeader(key) {
-					sanitizedHeaders[key] = value
-				}
-			}
-			exportProfile.Config.CustomHeaders = sanitizedHeaders
-		}
 	}
 
 	// Create export data

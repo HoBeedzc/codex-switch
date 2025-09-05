@@ -29,15 +29,9 @@ func TestImportProfileJSON(t *testing.T) {
 			Name:        "imported-profile",
 			Description: "Imported test profile",
 			Config: config.Config{
-				Model:         "gpt-4",
-				BaseURL:       "https://api.openai.com/v1",
-				APIKey:        "imported-key",
-				Timeout:       30,
-				RetryAttempts: 3,
-				RetryDelay:    1000,
-				CustomHeaders: map[string]string{
-					"User-Agent": "imported-agent",
-				},
+				Model:   "gpt-4",
+				BaseURL: "https://api.openai.com/v1",
+				APIKey:  "imported-key",
 			},
 			CreatedAt: time.Now(),
 			UpdatedAt: time.Now(),
@@ -77,8 +71,8 @@ func TestImportProfileJSON(t *testing.T) {
 		t.Errorf("Expected API key 'imported-key', got %s", profile.Config.APIKey)
 	}
 
-	if profile.Config.CustomHeaders["User-Agent"] != "imported-agent" {
-		t.Error("Expected custom header to be imported")
+	if profile.Config.Model != "gpt-4" {
+		t.Errorf("Expected model 'gpt-4', got %s", profile.Config.Model)
 	}
 }
 
@@ -212,10 +206,8 @@ func TestValidateProfile(t *testing.T) {
 	validProfile := &config.Profile{
 		Name: "valid-profile",
 		Config: config.Config{
-			BaseURL:       "https://api.openai.com/v1",
-			Timeout:       30,
-			RetryAttempts: 3,
-			RetryDelay:    1000,
+			BaseURL: "https://api.openai.com/v1",
+			Model:   "gpt-4",
 		},
 	}
 
@@ -249,28 +241,11 @@ func TestValidateProfile(t *testing.T) {
 		t.Error("Expected validation to fail for invalid BaseURL")
 	}
 
-	// Test negative timeout
+	// Test all validations passed
 	invalidProfile.Config.BaseURL = "https://valid.url"
-	invalidProfile.Config.Timeout = -1
 	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for negative timeout")
-	}
-
-	// Test negative retry attempts
-	invalidProfile.Config.Timeout = 30
-	invalidProfile.Config.RetryAttempts = -1
-	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for negative retry attempts")
-	}
-
-	// Test negative retry delay
-	invalidProfile.Config.RetryAttempts = 3
-	invalidProfile.Config.RetryDelay = -1
-	err = importer.validateProfile(invalidProfile)
-	if err == nil {
-		t.Error("Expected validation to fail for negative retry delay")
+	if err != nil {
+		t.Errorf("Expected validation to pass, got: %v", err)
 	}
 }
 

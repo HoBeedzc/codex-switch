@@ -145,8 +145,5 @@ func printProfile(profile *config.Profile, isCurrent bool, verbose bool) {
 		if profile.Config.BaseURL != "" {
 			fmt.Printf("  Base URL: %s\n", profile.Config.BaseURL)
 		}
-		if profile.Config.Timeout > 0 {
-			fmt.Printf("  Timeout: %ds\n", profile.Config.Timeout)
-		}
 	}
 }

@@ -22,22 +22,18 @@ const (
 )
 
 type Config struct {
-	APIKey                 string            `yaml:"api_key,omitempty"`
-	BaseURL                string            `yaml:"base_url,omitempty"`
-	Model                  string            `yaml:"model,omitempty"`
-	SystemPrompt           string            `yaml:"system_prompt,omitempty"`
-	CustomHeaders          map[string]string `yaml:"custom_headers,omitempty"`
-	Timeout                int               `yaml:"timeout,omitempty"`
-	RetryAttempts          int               `yaml:"retry_attempts,omitempty"`
-	RetryDelay             int               `yaml:"retry_delay,omitempty"`
-	LogLevel               string            `yaml:"log_level,omitempty"`
-	OutputFormat           string            `yaml:"output_format,omitempty"`
-	EnableStreaming        bool              `yaml:"enable_streaming,omitempty"`
-	EnableAutoSave         bool              `yaml:"enable_auto_save,omitempty"`
-	ModelReasoningEffort   string            `yaml:"model_reasoning_effort,omitempty"`
-	DisableResponseStorage bool              `yaml:"disable_response_storage,omitempty"`
-	WorkspaceSettings      map[string]any    `yaml:"workspace_settings,omitempty"`
-	PluginConfiguration    map[string]any    `yaml:"plugin_configuration,omitempty"`
+	APIKey                 string         `yaml:"api_key,omitempty"`
+	BaseURL                string         `yaml:"base_url,omitempty"`
+	Model                  string         `yaml:"model,omitempty"`
+	SystemPrompt           string         `yaml:"system_prompt,omitempty"`
+	LogLevel               string         `yaml:"log_level,omitempty"`
+	OutputFormat           string         `yaml:"output_format,omitempty"`
+	EnableStreaming        bool           `yaml:"enable_streaming,omitempty"`
+	EnableAutoSave         bool           `yaml:"enable_auto_save,omitempty"`
+	ModelReasoningEffort   string         `yaml:"model_reasoning_effort,omitempty"`
+	DisableResponseStorage bool           `yaml:"disable_response_storage,omitempty"`
+	WorkspaceSettings      map[string]any `yaml:"workspace_settings,omitempty"`
+	PluginConfiguration    map[string]any `yaml:"plugin_configuration,omitempty"`
 }
 
 type Profile struct {

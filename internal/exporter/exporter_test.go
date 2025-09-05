@@ -28,12 +28,6 @@ func TestExportProfileJSON(t *testing.T) {
 			Model:   "gpt-3.5-turbo",
 			BaseURL: "https://api.openai.com/v1",
 			APIKey:  "test-secret-key",
-			CustomHeaders: map[string]string{
-				"User-Agent":    "codex-switch",
-				"X-API-Key":     "secret-header",
-				"Authorization": "Bearer token",
-				"Content-Type":  "application/json",
-			},
 		},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
@@ -106,22 +100,9 @@ func TestExportProfileJSON(t *testing.T) {
 		t.Error("Expected metadata to indicate secrets are not included")
 	}
 
-	// Check that sensitive headers are removed
-	if exportDataNoSecrets.Profile.Config.CustomHeaders["X-API-Key"] != "" {
-		t.Error("Expected sensitive header X-API-Key to be removed")
-	}
-
-	if exportDataNoSecrets.Profile.Config.CustomHeaders["Authorization"] != "" {
-		t.Error("Expected sensitive header Authorization to be removed")
-	}
-
-	// Check that non-sensitive headers are preserved
-	if exportDataNoSecrets.Profile.Config.CustomHeaders["User-Agent"] != "codex-switch" {
-		t.Error("Expected non-sensitive header User-Agent to be preserved")
-	}
-
-	if exportDataNoSecrets.Profile.Config.CustomHeaders["Content-Type"] != "application/json" {
-		t.Error("Expected non-sensitive header Content-Type to be preserved")
+	// Verify API key was removed
+	if exportDataNoSecrets.Profile.Config.APIKey != "" {
+		t.Error("Expected API key to be removed when not including secrets")
 	}
 }
 
@@ -277,10 +258,7 @@ func TestExportProfilePreservesOriginal(t *testing.T) {
 		Name: "original-profile",
 		Config: config.Config{
 			APIKey: "original-key",
-			CustomHeaders: map[string]string{
-				"Authorization": "Bearer secret",
-				"User-Agent":    "test-agent",
-			},
+			Model:  "gpt-4",
 		},
 	}
 
@@ -299,18 +277,14 @@ func TestExportProfilePreservesOriginal(t *testing.T) {
 		t.Error("Original profile API key was modified")
 	}
 
-	if profile.Config.CustomHeaders["Authorization"] != "Bearer secret" {
-		t.Error("Original profile custom headers were modified")
-	}
-
-	if profile.Config.CustomHeaders["User-Agent"] != "test-agent" {
-		t.Error("Original profile custom headers were modified")
+	if profile.Config.Model != "gpt-4" {
+		t.Error("Original profile model was modified")
 	}
 }
 
-func TestExportProfileWithoutCustomHeaders(t *testing.T) {
+func TestExportBasicProfile(t *testing.T) {
 	profile := &config.Profile{
-		Name: "no-headers-profile",
+		Name: "basic-profile",
 		Config: config.Config{
 			Model:  "gpt-3.5-turbo",
 			APIKey: "test-key",
@@ -321,10 +295,10 @@ func TestExportProfileWithoutCustomHeaders(t *testing.T) {
 	tempDir := t.TempDir()
 	outputPath := tempDir + "/test.json"
 
-	// This should not panic or error when CustomHeaders is nil
+	// This should export without any issues
 	err := exporter.ExportProfile(profile, outputPath, false)
 	if err != nil {
-		t.Fatalf("Failed to export profile without custom headers: %v", err)
+		t.Fatalf("Failed to export basic profile: %v", err)
 	}
 
 	// Verify file was created and is valid

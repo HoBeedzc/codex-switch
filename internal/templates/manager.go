@@ -44,9 +44,6 @@ var builtinTemplates = map[string]Template{
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
 			DisableResponseStorage: true,
-			CustomHeaders: map[string]string{
-				"User-Agent": "codex-switch/1.0.0",
-			},
 		},
 		Tags: []string{"advanced", "production"},
 	},
@@ -77,9 +74,6 @@ var builtinTemplates = map[string]Template{
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
 			DisableResponseStorage: true,
-			CustomHeaders: map[string]string{
-				"User-Agent": "codex-switch/1.0.0",
-			},
 		},
 		Tags: []string{"production", "stable"},
 	},

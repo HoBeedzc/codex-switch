@@ -50,9 +50,7 @@ const elements = {
     toggleApiKey: document.getElementById('toggleApiKey'),
     baseUrl: document.getElementById('baseUrl'),
     model: document.getElementById('model'),
-    timeout: document.getElementById('timeout'),
     systemPrompt: document.getElementById('systemPrompt'),
-    retryAttempts: document.getElementById('retryAttempts'),
     logLevel: document.getElementById('logLevel'),
     enableStreaming: document.getElementById('enableStreaming'),
     enableAutoSave: document.getElementById('enableAutoSave'),
@@ -420,8 +418,6 @@ function resetForm() {
     // Set default values
     elements.baseUrl.value = 'https://api.codex.com/v1';
     elements.model.value = 'codex-davinci-002';
-    elements.timeout.value = '30';
-    elements.retryAttempts.value = '3';
     elements.logLevel.value = 'info';
     elements.enableStreaming.checked = true;
     elements.enableAutoSave.checked = true;
@@ -438,9 +434,7 @@ function populateForm(profile) {
     elements.apiKey.value = ''; // Don't populate API key for security
     elements.baseUrl.value = config.base_url || '';
     elements.model.value = config.model || '';
-    elements.timeout.value = config.timeout || '';
     elements.systemPrompt.value = config.system_prompt || '';
-    elements.retryAttempts.value = config.retry_attempts || '';
     elements.logLevel.value = config.log_level || '';
     elements.enableStreaming.checked = config.enable_streaming !== false;
     elements.enableAutoSave.checked = config.enable_auto_save !== false;
@@ -471,9 +465,7 @@ async function saveProfile() {
                 api_key: elements.apiKey.value,
                 base_url: elements.baseUrl.value,
                 model: elements.model.value,
-                timeout: parseInt(elements.timeout.value) || 30,
                 system_prompt: elements.systemPrompt.value,
-                retry_attempts: parseInt(elements.retryAttempts.value) || 3,
                 log_level: elements.logLevel.value,
                 enable_streaming: elements.enableStreaming.checked,
                 enable_auto_save: elements.enableAutoSave.checked

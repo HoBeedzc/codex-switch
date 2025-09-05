@@ -467,9 +467,6 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 		"base_url":                cfg.BaseURL,
 		"model":                   cfg.Model,
 		"system_prompt":           cfg.SystemPrompt,
-		"timeout":                 cfg.Timeout,
-		"retry_attempts":          cfg.RetryAttempts,
-		"retry_delay":             cfg.RetryDelay,
 		"log_level":               cfg.LogLevel,
 		"output_format":           cfg.OutputFormat,
 		"enable_streaming":        cfg.EnableStreaming,
@@ -487,22 +484,6 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 		} else {
 			result["api_key"] = strings.Repeat("*", len(cfg.APIKey))
 		}
-	}
-
-	// Sanitize custom headers
-	if cfg.CustomHeaders != nil {
-		sanitizedHeaders := make(map[string]string)
-		for k, v := range cfg.CustomHeaders {
-			// Don't show sensitive headers
-			if strings.Contains(strings.ToLower(k), "auth") ||
-				strings.Contains(strings.ToLower(k), "token") ||
-				strings.Contains(strings.ToLower(k), "key") {
-				sanitizedHeaders[k] = "[HIDDEN]"
-			} else {
-				sanitizedHeaders[k] = v
-			}
-		}
-		result["custom_headers"] = sanitizedHeaders
 	}
 
 	return result
@@ -573,17 +554,6 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 		cfg.ModelReasoningEffort = v
 	}
 
-	// Numeric fields
-	if v, ok := data["timeout"].(float64); ok {
-		cfg.Timeout = int(v)
-	}
-	if v, ok := data["retry_attempts"].(float64); ok {
-		cfg.RetryAttempts = int(v)
-	}
-	if v, ok := data["retry_delay"].(float64); ok {
-		cfg.RetryDelay = int(v)
-	}
-
 	// Boolean fields
 	if v, ok := data["enable_streaming"].(bool); ok {
 		cfg.EnableStreaming = v
@@ -596,15 +566,6 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	}
 
 	// Map fields
-	if v, ok := data["custom_headers"].(map[string]interface{}); ok {
-		cfg.CustomHeaders = make(map[string]string)
-		for k, val := range v {
-			if strVal, ok := val.(string); ok {
-				cfg.CustomHeaders[k] = strVal
-			}
-		}
-	}
-
 	if v, ok := data["workspace_settings"].(map[string]interface{}); ok {
 		cfg.WorkspaceSettings = v
 	}
