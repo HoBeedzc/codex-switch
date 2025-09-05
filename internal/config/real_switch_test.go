@@ -41,6 +41,7 @@ func TestNewRealSwitchManager(t *testing.T) {
 
 	if realSwitchManager == nil {
 		t.Error("NewRealSwitchManager() returned nil")
+		return // Early return to prevent nil pointer dereference
 	}
 
 	// Verify paths are set correctly

@@ -28,6 +28,7 @@ func TestNewVSCodeManager(t *testing.T) {
 
 	if manager == nil {
 		t.Error("NewVSCodeManager() returned nil")
+		return // Early return to prevent nil pointer dereference
 	}
 
 	// Verify settings path is platform appropriate
