@@ -211,12 +211,5 @@ func runInteractiveCreation(profile *config.Profile) error {
 		profile.Config.BaseURL = baseURL
 	}
 
-	// Enable Streaming
-	enableStreaming, err := ui.PromptForConfirmation("Enable streaming?", true)
-	if err != nil {
-		return err
-	}
-	profile.Config.EnableStreaming = enableStreaming
-
 	return nil
 }

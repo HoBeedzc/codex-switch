@@ -27,8 +27,6 @@ type Config struct {
 	Model                  string         `yaml:"model,omitempty"`
 	LogLevel               string         `yaml:"log_level,omitempty"`
 	OutputFormat           string         `yaml:"output_format,omitempty"`
-	EnableStreaming        bool           `yaml:"enable_streaming,omitempty"`
-	EnableAutoSave         bool           `yaml:"enable_auto_save,omitempty"`
 	ModelReasoningEffort   string         `yaml:"model_reasoning_effort,omitempty"`
 	DisableResponseStorage bool           `yaml:"disable_response_storage,omitempty"`
 	WorkspaceSettings      map[string]any `yaml:"workspace_settings,omitempty"`
@@ -494,8 +492,6 @@ func (m *Manager) GetEmptyConfig() Config {
 		Model:                  "gpt-5",
 		LogLevel:               "info",
 		OutputFormat:           "json",
-		EnableStreaming:        true,
-		EnableAutoSave:         true,
 		ModelReasoningEffort:   "high",
 		DisableResponseStorage: true,
 	}

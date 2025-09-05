@@ -51,8 +51,6 @@ const elements = {
     baseUrl: document.getElementById('baseUrl'),
     model: document.getElementById('model'),
     logLevel: document.getElementById('logLevel'),
-    enableStreaming: document.getElementById('enableStreaming'),
-    enableAutoSave: document.getElementById('enableAutoSave'),
     
     // Toast container
     toasts: document.getElementById('toasts')
@@ -418,8 +416,6 @@ function resetForm() {
     elements.baseUrl.value = 'https://api.codex.com/v1';
     elements.model.value = 'codex-davinci-002';
     elements.logLevel.value = 'info';
-    elements.enableStreaming.checked = true;
-    elements.enableAutoSave.checked = true;
 }
 
 function populateForm(profile) {
@@ -434,8 +430,6 @@ function populateForm(profile) {
     elements.baseUrl.value = config.base_url || '';
     elements.model.value = config.model || '';
     elements.logLevel.value = config.log_level || '';
-    elements.enableStreaming.checked = config.enable_streaming !== false;
-    elements.enableAutoSave.checked = config.enable_auto_save !== false;
 }
 
 async function saveProfile() {
@@ -463,9 +457,7 @@ async function saveProfile() {
                 api_key: elements.apiKey.value,
                 base_url: elements.baseUrl.value,
                 model: elements.model.value,
-                log_level: elements.logLevel.value,
-                enable_streaming: elements.enableStreaming.checked,
-                enable_auto_save: elements.enableAutoSave.checked
+                log_level: elements.logLevel.value
             }
         };
         

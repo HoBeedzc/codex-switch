@@ -378,10 +378,6 @@ config:
   frequency_penalty: 0.1
   presence_penalty: 0.1
   
-  # Feature Toggles
-  enable_streaming: true
-  enable_auto_save: true
-  
   # Output Configuration
   log_level: "debug"
   output_format: "json"
@@ -543,8 +539,6 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 | `top_p` | float | 0.0-1.0 | Nucleus sampling parameter | 1.0 |
 | `frequency_penalty` | float | -2.0-2.0 | Frequency penalty | 0.0 |
 | `presence_penalty` | float | -2.0-2.0 | Presence penalty | 0.0 |
-| `enable_streaming` | boolean | true/false | Enable response streaming | true |
-| `enable_auto_save` | boolean | true/false | Auto-save responses | true |
 | `log_level` | string | debug/info/warn/error | Logging verbosity level | info |
 | `output_format` | string | json/text | Response format | json |
 

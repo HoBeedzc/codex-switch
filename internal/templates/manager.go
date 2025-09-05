@@ -23,8 +23,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			EnableStreaming:        true,
-			EnableAutoSave:         true,
 			LogLevel:               "info",
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
@@ -38,8 +36,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			EnableStreaming:        true,
-			EnableAutoSave:         true,
 			LogLevel:               "debug",
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
@@ -53,8 +49,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			EnableStreaming:        false,
-			EnableAutoSave:         false,
 			LogLevel:               "debug",
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
@@ -68,8 +62,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			EnableStreaming:        true,
-			EnableAutoSave:         true,
 			LogLevel:               "warn",
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
@@ -83,8 +75,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			EnableStreaming:        true,
-			EnableAutoSave:         false,
 			LogLevel:               "info",
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
@@ -98,8 +88,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			EnableStreaming:        true,
-			EnableAutoSave:         true,
 			LogLevel:               "info",
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",

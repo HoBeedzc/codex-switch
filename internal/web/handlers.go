@@ -468,8 +468,6 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 		"model":                   cfg.Model,
 		"log_level":               cfg.LogLevel,
 		"output_format":           cfg.OutputFormat,
-		"enable_streaming":        cfg.EnableStreaming,
-		"enable_auto_save":        cfg.EnableAutoSave,
 		"model_reasoning_effort":  cfg.ModelReasoningEffort,
 		"disable_response_storage": cfg.DisableResponseStorage,
 		"workspace_settings":      cfg.WorkspaceSettings,
@@ -551,12 +549,6 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	}
 
 	// Boolean fields
-	if v, ok := data["enable_streaming"].(bool); ok {
-		cfg.EnableStreaming = v
-	}
-	if v, ok := data["enable_auto_save"].(bool); ok {
-		cfg.EnableAutoSave = v
-	}
 	if v, ok := data["disable_response_storage"].(bool); ok {
 		cfg.DisableResponseStorage = v
 	}
