@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/hobee/codex-switch/internal/config"
+	"github.com/hobee/codex-switch/internal/templates"
 	"github.com/hobee/codex-switch/internal/ui"
 	"github.com/spf13/cobra"
 )
@@ -11,16 +12,29 @@ import (
 var rmCmd = &cobra.Command{
 	Use:     "rm [profile-name]",
 	Aliases: []string{"remove", "delete"},
-	Short:   "Remove a profile",
-	Long: `Remove an existing profile. This action cannot be undone.
+	Short:   "Remove a profile or template",
+	Long: `Remove an existing profile or template. This action cannot be undone.
 
-Options:
+Use -t/--template to remove templates:
+- If template exists: delete the template
+- Builtin templates cannot be deleted (protection)
+
+Examples:
+  codex-switch rm myprofile           # Remove profile 'myprofile'
+  codex-switch rm -t mytemplate       # Remove template 'mytemplate'
+  codex-switch rm -t                  # Interactive template selection for removal
+
+Profile Options:
 • No arguments: Interactive selection menu will be displayed
 • profile-name: Delete specific profile by name
 • --current: Delete the currently active profile
 • --all: Delete all profiles
 • --force/-f or --yes/-y: Skip confirmation prompt
-• --interactive/-i: Always prompt for confirmation`,
+• --interactive/-i: Always prompt for confirmation
+
+Template Options:
+• -t template-name: Delete specific template by name
+• -t (no name): Interactive template selection`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runRemove,
 }
@@ -33,6 +47,7 @@ func init() {
 	rmCmd.Flags().BoolP("interactive", "i", false, "Always prompt for confirmation")
 	rmCmd.Flags().BoolP("current", "c", false, "Delete the current active profile")
 	rmCmd.Flags().BoolP("all", "a", false, "Delete all profiles")
+	rmCmd.Flags().BoolP("template", "t", false, "Delete template instead of profile")
 }
 
 func runRemove(cmd *cobra.Command, args []string) error {
@@ -51,16 +66,22 @@ func runRemove(cmd *cobra.Command, args []string) error {
 	interactive, _ := cmd.Flags().GetBool("interactive")
 	current, _ := cmd.Flags().GetBool("current")
 	all, _ := cmd.Flags().GetBool("all")
+	isTemplate, _ := cmd.Flags().GetBool("template")
 
 	// Treat --yes same as --force for automatic confirmation
 	autoConfirm := force || yes
 
-	// Validate flag combinations
+	// Check if we're dealing with templates
+	if isTemplate {
+		return handleTemplateRemoval(manager, args, autoConfirm, interactive)
+	}
+
+	// Validate flag combinations for profile removal
 	if err := validateFlags(autoConfirm, interactive, current, all, len(args)); err != nil {
 		return err
 	}
 
-	// Handle different operation modes
+	// Handle different profile operation modes
 	if all {
 		return handleDeleteAll(manager, autoConfirm, interactive)
 	}
@@ -292,6 +313,126 @@ func handleDeleteSingle(manager *config.Manager, args []string, force, interacti
 	if isCurrentProfile {
 		fmt.Println("No profile is currently active. Use 'codex-switch use <profile>' to activate a profile.")
 	}
+
+	return nil
+}
+
+// handleTemplateRemoval handles deletion of templates
+func handleTemplateRemoval(manager *config.Manager, args []string, force, interactive bool) error {
+	templateManager := templates.NewManager(manager.GetTemplatesDir())
+	if err := templateManager.Initialize(); err != nil {
+		return fmt.Errorf("failed to initialize templates: %w", err)
+	}
+
+	var templateName string
+
+	if len(args) > 0 {
+		templateName = args[0]
+	} else {
+		// Interactive template selection
+		availableTemplates, err := templateManager.ListTemplates()
+		if err != nil {
+			return fmt.Errorf("failed to list templates: %w", err)
+		}
+
+		if len(availableTemplates) == 0 {
+			fmt.Println("No custom templates found to delete.")
+			return nil
+		}
+
+		// Filter out builtin templates (they cannot be deleted)
+		var customTemplates []templates.Template
+		builtinNames := templates.GetBuiltinTemplateNames()
+		for _, tmpl := range availableTemplates {
+			isBuiltin := false
+			for _, builtinName := range builtinNames {
+				if tmpl.Name == builtinName {
+					isBuiltin = true
+					break
+				}
+			}
+			if !isBuiltin {
+				customTemplates = append(customTemplates, tmpl)
+			}
+		}
+
+		if len(customTemplates) == 0 {
+			fmt.Println("No custom templates found to delete. Builtin templates cannot be deleted.")
+			return nil
+		}
+
+		// Create display options with descriptions
+		var displayOptions []string
+		var templateNames []string
+		for _, tmpl := range customTemplates {
+			displayName := tmpl.Name
+			if tmpl.Description != "" {
+				displayName += " - " + tmpl.Description
+			}
+			displayOptions = append(displayOptions, displayName)
+			templateNames = append(templateNames, tmpl.Name)
+		}
+
+		// Prompt user to select a template
+		selectedDisplay, err := ui.PromptForSelection("Select template to remove", displayOptions, 0)
+		if err != nil {
+			return fmt.Errorf("failed to select template: %w", err)
+		}
+
+		// Find the corresponding template name
+		for i, display := range displayOptions {
+			if display == selectedDisplay {
+				templateName = templateNames[i]
+				break
+			}
+		}
+	}
+
+	// Validate template name
+	if templateName == "" {
+		return fmt.Errorf("template name cannot be empty")
+	}
+
+	// Check if template exists
+	if !templateManager.TemplateExists(templateName) {
+		return fmt.Errorf("template '%s' does not exist", templateName)
+	}
+
+	// Check if it's a builtin template (prevent deletion)
+	builtinNames := templates.GetBuiltinTemplateNames()
+	for _, builtinName := range builtinNames {
+		if templateName == builtinName {
+			return fmt.Errorf("cannot delete builtin template '%s'", templateName)
+		}
+	}
+
+	// Confirmation logic
+	if !force {
+		// Always prompt if interactive flag is set, or if neither force nor interactive is set (default behavior)
+		shouldPrompt := interactive || (!force && !interactive)
+
+		if shouldPrompt {
+			message := fmt.Sprintf("Are you sure you want to delete template '%s'?", templateName)
+
+			// Use false as default for safety - user must explicitly confirm deletion
+			confirmed, err := ui.PromptForConfirmation(message, false)
+			if err != nil {
+				return err
+			}
+
+			if !confirmed {
+				fmt.Println("Delete operation cancelled.")
+				return nil
+			}
+		}
+	}
+
+	// Delete the template
+	if err := templateManager.DeleteTemplate(templateName); err != nil {
+		return fmt.Errorf("failed to delete template: %w", err)
+	}
+
+	fmt.Printf("Template '%s' deleted successfully!\n", templateName)
 
 	return nil
 }
