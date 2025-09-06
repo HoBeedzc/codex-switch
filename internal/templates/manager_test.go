@@ -20,21 +20,21 @@ func TestTemplateManager(t *testing.T) {
 		t.Error("Expected builtin templates to exist")
 	}
 
-	template, err := manager.LoadTemplate("basic")
+	template, err := manager.LoadTemplate("default")
 	if err != nil {
-		t.Fatalf("Failed to load basic template: %v", err)
+		t.Fatalf("Failed to load default template: %v", err)
 	}
 
-	if template.Name != "basic" {
-		t.Errorf("Expected template name 'basic', got %s", template.Name)
+	if template.Name != "default" {
+		t.Errorf("Expected template name 'default', got %s", template.Name)
 	}
 
 	if template.Config.Model == "" {
 		t.Error("Expected template to have a model configured")
 	}
 
-	if !manager.TemplateExists("basic") {
-		t.Error("Basic template should exist")
+	if !manager.TemplateExists("default") {
+		t.Error("Default template should exist")
 	}
 
 	if manager.TemplateExists("non-existent") {
@@ -53,7 +53,7 @@ func TestTemplateManager(t *testing.T) {
 	customTemplate := &Template{
 		Name:        "custom-test",
 		Description: "Custom test template",
-		Config:      template.Config, // Use basic template config
+		Config:      template.Config, // Use default template config
 		Tags:        []string{"test"},
 	}
 
@@ -80,20 +80,20 @@ func TestTemplateManager(t *testing.T) {
 		t.Error("Custom template should not exist after deletion")
 	}
 
-	err = manager.DeleteTemplate("basic")
+	err = manager.DeleteTemplate("default")
 	if err == nil {
 		t.Error("Should not be able to delete builtin template")
 	}
 }
 
 func TestGetBuiltinTemplate(t *testing.T) {
-	template, exists := GetBuiltinTemplate("basic")
+	template, exists := GetBuiltinTemplate("default")
 	if !exists {
-		t.Error("Basic template should exist")
+		t.Error("Default template should exist")
 	}
 
-	if template.Name != "basic" {
-		t.Errorf("Expected template name 'basic', got %s", template.Name)
+	if template.Name != "default" {
+		t.Errorf("Expected template name 'default', got %s", template.Name)
 	}
 
 	_, exists = GetBuiltinTemplate("non-existent")

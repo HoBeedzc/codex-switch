@@ -22,7 +22,7 @@ func init() {
 	rootCmd.AddCommand(newCmd)
 
 	newCmd.Flags().StringP("description", "d", "", "Profile description")
-	newCmd.Flags().StringP("template", "t", "", "Template to use (basic, advanced, custom)")
+	newCmd.Flags().StringP("template", "t", "", "Template to use (default, custom)")
 	newCmd.Flags().BoolP("empty", "e", false, "Create empty profile")
 	newCmd.Flags().BoolP("interactive", "i", false, "Interactive mode")
 	newCmd.Flags().StringP("model", "m", "", "Codex model to use")

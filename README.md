@@ -8,7 +8,7 @@ A powerful CLI tool for managing multiple Codex configuration profiles and seaml
 ## ✨ Features
 
 - 🔧 **Profile Management**: Create, edit, copy, move, and delete Codex configuration profiles
-- 📋 **Template System**: Built-in templates for common use cases (basic, advanced, development, production, creative, conservative)
+- 📋 **Template System**: Built-in template for quick profile creation
 - 🔄 **Import/Export**: Share profiles using `.cxs` files with optional secret exclusion
 - 🧪 **Configuration Testing**: Validate API connectivity and test profile configurations
 - 📝 **Rich CLI Interface**: Interactive commands with prompts, validation, and colorized output
@@ -115,7 +115,7 @@ Create a new profile with comprehensive configuration options.
 codex-switch new --interactive
 
 # Create with specific name and description
-codex-switch new development-env --description "Development environment settings"
+codex-switch new work-env --description "Work environment settings"
 
 # Create from built-in template
 codex-switch new prod-config --template production
@@ -144,7 +144,7 @@ Switch to a profile and apply real configuration changes.
 
 ```bash
 # Switch to specific profile
-codex-switch use development-env
+codex-switch use work-env
 
 # Interactive selection from available profiles
 codex-switch use
@@ -222,7 +222,7 @@ Copy an existing profile to create a new one.
 
 ```bash
 # Copy profile
-codex-switch cp development staging
+codex-switch cp work-env staging
 
 # Force overwrite if destination exists
 codex-switch cp dev prod --force
@@ -266,7 +266,7 @@ Export profile to shareable file format.
 codex-switch export my-profile
 
 # Export to specific file
-codex-switch export production-config ~/exports/prod.cxs
+codex-switch export my-config ~/exports/my-config.cxs
 
 # Include sensitive data (API keys, etc.)
 codex-switch export my-profile --include-secrets
@@ -308,7 +308,7 @@ codex-switch test
 codex-switch test my-profile
 
 # Test with detailed output and debugging
-codex-switch test production-config --verbose
+codex-switch test my-config --verbose
 
 # Test all profiles
 codex-switch test --all
@@ -337,16 +337,10 @@ Codex Switch stores all configurations in `~/.codex-switch/` with organized stru
 ```
 ~/.codex-switch/
 ├── profiles/              # Individual profile configurations (.yaml files)
-│   ├── development.yaml
-│   ├── production.yaml
-│   └── creative.yaml
+│   ├── my-config.yaml
+│   └── work-config.yaml
 ├── templates/             # Built-in and custom templates
-│   ├── basic.yaml
-│   ├── advanced.yaml
-│   ├── development.yaml
-│   ├── production.yaml
-│   ├── creative.yaml
-│   └── conservative.yaml
+│   └── default.yaml
 ├── state.yaml            # Current active profile and application state
 ├── config.yaml           # Global application settings
 └── history.yaml          # Command and usage history
@@ -357,19 +351,18 @@ Codex Switch stores all configurations in `~/.codex-switch/` with organized stru
 Each profile contains comprehensive configuration options:
 
 ```yaml
-name: development-environment
-description: "Development environment with verbose logging and creative settings"
+name: work-environment
+description: "Work environment with standard settings"
 created_at: 2024-01-15T14:30:00Z
 updated_at: 2024-01-15T16:45:00Z
 tags:
-  - development
-  - testing
-  - creative
+  - work
+  - standard
 config:
   # Core API Configuration
   api_key: "sk-your-api-key-here"
   base_url: "https://api.openai.com/v1"
-  model: "gpt-4"
+  model: "gpt-5"
   
   # Generation Parameters
   max_tokens: 4096
@@ -405,44 +398,39 @@ config:
 
 ### Built-in Templates
 
-Codex Switch includes optimized templates for different use cases:
+Codex Switch includes a default template for quick profile creation:
 
 | Template | Use Case | Key Features |
 |----------|----------|--------------|
-| **basic** | General purpose | Standard settings, moderate creativity |
-| **advanced** | Power users | Enhanced features, custom headers |
-| **development** | Development work | Verbose logging, moderate creativity |
-| **production** | Production environments | Optimized settings, error handling |
-| **creative** | Creative coding | High creativity, experimental features |
-| **conservative** | Stable results | Low variability, predictable outputs |
+| **default** | General purpose | Standard settings for typical usage |
 
 ## 🎯 Usage Examples
 
-### Development Workflow
+### Basic Workflow
 
 ```bash
-# Set up development environment
-codex-switch new dev-env --template development --interactive
-codex-switch use dev-env
+# Set up a new profile
+codex-switch new work-env --template default --interactive
+codex-switch use work-env
 
 # Test the configuration
-codex-switch test dev-env --verbose
+codex-switch test work-env --verbose
 
-# Create production variant
-codex-switch cp dev-env prod-env
-codex-switch edit prod-env  # Adjust for production
+# Create a variant for different use
+codex-switch cp work-env personal-env
+codex-switch edit personal-env  # Adjust settings
 
-# Export for team sharing
-codex-switch export dev-env team-development.cxs --exclude-secrets
+# Export for sharing
+codex-switch export work-env team-config.cxs --exclude-secrets
 ```
 
 ### Multi-Environment Management
 
 ```bash
 # Create environment-specific profiles
-codex-switch new local-dev --template development --model gpt-3.5-turbo
-codex-switch new staging --template advanced --model gpt-4
-codex-switch new production --template production --model gpt-4
+codex-switch new local-dev --template default --model gpt-3.5-turbo
+codex-switch new staging --template default --model gpt-4
+codex-switch new production --template default --model gpt-4
 
 # Quick environment switching
 codex-switch use local-dev    # For local development
@@ -498,7 +486,7 @@ config:
 
 Use custom template:
 ```bash
-codex-switch new my-profile --template my-custom
+codex-switch new my-profile --template default
 ```
 
 ### VSCode Integration

@@ -17,9 +17,9 @@ type Template struct {
 }
 
 var builtinTemplates = map[string]Template{
-	"basic": {
-		Name:        "basic",
-		Description: "Basic Codex configuration for general use",
+	"default": {
+		Name:        "default",
+		Description: "Default Codex configuration for general use",
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
@@ -28,72 +28,7 @@ var builtinTemplates = map[string]Template{
 			ModelReasoningEffort:   "high",
 			DisableResponseStorage: true,
 		},
-		Tags: []string{"general", "basic"},
-	},
-	"advanced": {
-		Name:        "advanced",
-		Description: "Advanced Codex configuration with enhanced features",
-		Config: config.Config{
-			BaseURL:                "https://api.openai.com/v1",
-			Model:                  "gpt-5",
-			LogLevel:               "debug",
-			OutputFormat:           "json",
-			ModelReasoningEffort:   "high",
-			DisableResponseStorage: true,
-		},
-		Tags: []string{"advanced", "production"},
-	},
-	"development": {
-		Name:        "development",
-		Description: "Development-focused configuration with verbose logging",
-		Config: config.Config{
-			BaseURL:                "https://api.openai.com/v1",
-			Model:                  "gpt-5",
-			LogLevel:               "debug",
-			OutputFormat:           "json",
-			ModelReasoningEffort:   "high",
-			DisableResponseStorage: true,
-		},
-		Tags: []string{"development", "debug"},
-	},
-	"production": {
-		Name:        "production",
-		Description: "Production-ready configuration with optimal settings",
-		Config: config.Config{
-			BaseURL:                "https://api.openai.com/v1",
-			Model:                  "gpt-5",
-			LogLevel:               "warn",
-			OutputFormat:           "json",
-			ModelReasoningEffort:   "high",
-			DisableResponseStorage: true,
-		},
-		Tags: []string{"production", "stable"},
-	},
-	"creative": {
-		Name:        "creative",
-		Description: "High creativity configuration for experimental code generation",
-		Config: config.Config{
-			BaseURL:                "https://api.openai.com/v1",
-			Model:                  "gpt-5",
-			LogLevel:               "info",
-			OutputFormat:           "json",
-			ModelReasoningEffort:   "high",
-			DisableResponseStorage: true,
-		},
-		Tags: []string{"creative", "experimental"},
-	},
-	"conservative": {
-		Name:        "conservative",
-		Description: "Conservative configuration for predictable, focused code generation",
-		Config: config.Config{
-			BaseURL:                "https://api.openai.com/v1",
-			Model:                  "gpt-5",
-			LogLevel:               "info",
-			OutputFormat:           "json",
-			ModelReasoningEffort:   "high",
-			DisableResponseStorage: true,
-		},
-		Tags: []string{"conservative", "predictable"},
+		Tags: []string{"general", "default"},
 	},
 }
 
