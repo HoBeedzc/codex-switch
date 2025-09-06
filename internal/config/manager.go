@@ -23,6 +23,7 @@ const (
 
 type Config struct {
 	APIKey                 string         `yaml:"api_key,omitempty"`
+	OpenAIAPIKey           string         `yaml:"openai_api_key,omitempty"`
 	BaseURL                string         `yaml:"base_url,omitempty"`
 	Model                  string         `yaml:"model,omitempty"`
 	LogLevel               string         `yaml:"log_level,omitempty"`

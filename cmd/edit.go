@@ -6,22 +6,35 @@ import (
 	"os/exec"
 
 	"github.com/hobee/codex-switch/internal/config"
+	"github.com/hobee/codex-switch/internal/templates"
 	"github.com/hobee/codex-switch/internal/ui"
 	"github.com/spf13/cobra"
 )
 
 var editCmd = &cobra.Command{
 	Use:   "edit [profile-name]",
-	Short: "Edit a profile configuration",
-	Long:  `Edit the configuration of a specific profile using your default editor. If no profile name is provided, you'll be prompted to select one.`,
-	Args:  cobra.MaximumNArgs(1),
-	RunE:  runEdit,
+	Short: "Edit a profile configuration or template",
+	Long:  `Edit the configuration of a specific profile or template using your default editor. 
+	
+Use -t/--template to edit templates:
+- If template exists: edit the existing template
+- If template doesn't exist: create new template based on 'default' template, then edit
+
+Examples:
+  codex-switch edit myprofile        # Edit profile 'myprofile'
+  codex-switch edit -t mytemplate    # Edit template 'mytemplate' (create if not exists)
+  codex-switch edit -t default       # Edit the built-in default template (creates custom copy)
+
+If no name is provided, you'll be prompted to select one.`,
+	Args: cobra.MaximumNArgs(1),
+	RunE: runEdit,
 }
 
 func init() {
 	rootCmd.AddCommand(editCmd)
 
 	editCmd.Flags().StringP("editor", "e", "", "Editor to use (overrides $EDITOR)")
+	editCmd.Flags().BoolP("template", "t", false, "Edit template instead of profile")
 }
 
 func runEdit(cmd *cobra.Command, args []string) error {
@@ -34,6 +47,17 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to initialize config directory: %w", err)
 	}
 
+	// Check if we're editing a template
+	isTemplate, _ := cmd.Flags().GetBool("template")
+
+	if isTemplate {
+		return runEditTemplate(cmd, args, manager)
+	} else {
+		return runEditProfile(cmd, args, manager)
+	}
+}
+
+func runEditProfile(cmd *cobra.Command, args []string, manager *config.Manager) error {
 	var profileName string
 
 	if len(args) > 0 {
@@ -68,30 +92,16 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("profile '%s' does not exist", profileName)
 	}
 
-	// Determine editor
-	editor, _ := cmd.Flags().GetString("editor")
-	if editor == "" {
-		editor = os.Getenv("EDITOR")
-		if editor == "" {
-			editor = "vi" // fallback
-		}
-	}
-
 	// Get profile file path
 	profilePath := fmt.Sprintf("%s/%s.yaml", manager.GetProfilesDir(), profileName)
 
-	// Open editor
-	editorCmd := exec.Command(editor, profilePath)
-	editorCmd.Stdin = os.Stdin
-	editorCmd.Stdout = os.Stdout
-	editorCmd.Stderr = os.Stderr
-
-	if err := editorCmd.Run(); err != nil {
-		return fmt.Errorf("failed to run editor: %w", err)
+	// Edit the file
+	if err := editFile(cmd, profilePath); err != nil {
+		return err
 	}
 
 	// Validate the edited profile
-	_, err = manager.LoadProfile(profileName)
+	_, err := manager.LoadProfile(profileName)
 	if err != nil {
 		fmt.Printf("Warning: Profile validation failed: %v\n", err)
 
@@ -101,10 +111,129 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		}
 
 		if retry {
-			return runEdit(cmd, []string{profileName})
+			return runEditProfile(cmd, []string{profileName}, manager)
 		}
 	} else {
 		fmt.Printf("Profile '%s' updated successfully!\n", profileName)
+	}
+
+	return nil
+}
+
+func runEditTemplate(cmd *cobra.Command, args []string, manager *config.Manager) error {
+	templateManager := templates.NewManager(manager.GetTemplatesDir())
+	if err := templateManager.Initialize(); err != nil {
+		return fmt.Errorf("failed to initialize templates: %w", err)
+	}
+
+	var templateName string
+
+	if len(args) > 0 {
+		templateName = args[0]
+	} else {
+		// Prompt for template selection or creation
+		existingTemplates, err := templateManager.ListTemplates()
+		if err != nil {
+			return fmt.Errorf("failed to list templates: %w", err)
+		}
+
+		var templateNames []string
+		for _, tmpl := range existingTemplates {
+			templateNames = append(templateNames, tmpl.Name)
+		}
+
+		// Add option to create new template
+		createNewOption := "[Create New Template]"
+		templateNames = append(templateNames, createNewOption)
+
+		selectedTemplate, err := ui.PromptForSelection("Select template to edit or create new", templateNames, 0)
+		if err != nil {
+			return fmt.Errorf("failed to select template: %w", err)
+		}
+
+		if selectedTemplate == createNewOption {
+			// Create new template option selected
+			newTemplateName, err := ui.PromptForString("Enter new template name", "")
+			if err != nil {
+				return fmt.Errorf("failed to get template name: %w", err)
+			}
+			templateName = newTemplateName
+		} else {
+			templateName = selectedTemplate
+		}
+	}
+
+	// Check if template exists, create if not
+	if !templateManager.TemplateExists(templateName) {
+		// Create new template based on default
+		fmt.Printf("Template '%s' does not exist. Creating based on default template...\n", templateName)
+		
+		defaultTemplate, err := templateManager.LoadTemplate("default")
+		if err != nil {
+			return fmt.Errorf("failed to load default template: %w", err)
+		}
+
+		// Create new template
+		newTemplate := &templates.Template{
+			Name:        templateName,
+			Description: fmt.Sprintf("Custom template based on default"),
+			Config:      defaultTemplate.Config,
+			Tags:        []string{"custom"},
+		}
+
+		if err := templateManager.SaveTemplate(newTemplate); err != nil {
+			return fmt.Errorf("failed to create template '%s': %w", templateName, err)
+		}
+
+		fmt.Printf("Template '%s' created successfully.\n", templateName)
+	}
+
+	// Get template file path
+	templatePath := fmt.Sprintf("%s/%s.yaml", manager.GetTemplatesDir(), templateName)
+
+	// Edit the file
+	if err := editFile(cmd, templatePath); err != nil {
+		return err
+	}
+
+	// Validate the edited template
+	_, err := templateManager.LoadTemplate(templateName)
+	if err != nil {
+		fmt.Printf("Warning: Template validation failed: %v\n", err)
+
+		retry, err := ui.PromptForConfirmation("Do you want to edit again?", true)
+		if err != nil {
+			return err
+		}
+
+		if retry {
+			return runEditTemplate(cmd, []string{templateName}, manager)
+		}
+	} else {
+		fmt.Printf("Template '%s' updated successfully!\n", templateName)
+	}
+
+	return nil
+}
+
+func editFile(cmd *cobra.Command, filePath string) error {
+	// Determine editor
+	editor, _ := cmd.Flags().GetString("editor")
+	if editor == "" {
+		editor = os.Getenv("EDITOR")
+		if editor == "" {
+			editor = "vi" // fallback
+		}
+	}
+
+	// Open editor
+	editorCmd := exec.Command(editor, filePath)
+	editorCmd.Stdin = os.Stdin
+	editorCmd.Stdout = os.Stdout
+	editorCmd.Stderr = os.Stderr
+
+	if err := editorCmd.Run(); err != nil {
+		return fmt.Errorf("failed to run editor: %w", err)
 	}
 
 	return nil
