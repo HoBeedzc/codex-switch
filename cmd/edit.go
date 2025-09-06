@@ -14,7 +14,7 @@ import (
 var editCmd = &cobra.Command{
 	Use:   "edit [profile-name]",
 	Short: "Edit a profile configuration or template",
-	Long:  `Edit the configuration of a specific profile or template using your default editor. 
+	Long: `Edit the configuration of a specific profile or template using your default editor. 
 	
 Use -t/--template to edit templates:
 - If template exists: edit the existing template
@@ -167,7 +167,6 @@ func runEditTemplate(cmd *cobra.Command, args []string, manager *config.Manager)
 	if !templateManager.TemplateExists(templateName) {
 		// Create new template based on default
 		fmt.Printf("Template '%s' does not exist. Creating based on default template...\n", templateName)
-		
 		defaultTemplate, err := templateManager.LoadTemplate("default")
 		if err != nil {
 			return fmt.Errorf("failed to load default template: %w", err)
@@ -176,7 +175,7 @@ func runEditTemplate(cmd *cobra.Command, args []string, manager *config.Manager)
 		// Create new template
 		newTemplate := &templates.Template{
 			Name:        templateName,
-			Description: fmt.Sprintf("Custom template based on default"),
+			Description: "Custom template based on default",
 			Config:      defaultTemplate.Config,
 			Tags:        []string{"custom"},
 		}
