@@ -414,7 +414,7 @@ function resetForm() {
     elements.profileForm.reset();
     // Set default values
     elements.baseUrl.value = 'https://api.codex.com/v1';
-    elements.model.value = 'codex-davinci-002';
+    elements.model.value = 'gpt-5';
     elements.logLevel.value = 'info';
 }
 
@@ -426,7 +426,9 @@ function populateForm(profile) {
     elements.profileDescription.value = profile.description || '';
     
     // Configuration
-    elements.apiKey.value = ''; // Don't populate API key for security
+    elements.apiKey.value = config.api_key || ''; // Show sanitized API key from backend
+    elements.apiKey.placeholder = config.api_key && config.api_key.includes('...') ? 
+        'Enter new API key or leave unchanged' : 'Enter API key';
     elements.baseUrl.value = config.base_url || '';
     elements.model.value = config.model || '';
     elements.logLevel.value = config.log_level || '';

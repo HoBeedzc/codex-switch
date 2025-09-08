@@ -213,11 +213,26 @@ func (s *Server) handleUpdateProfile(w http.ResponseWriter, r *http.Request, nam
 		return
 	}
 
+	// Load existing profile to preserve API key if needed
+	existingProfile, err := s.manager.LoadProfile(name)
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to load existing profile: %v", err))
+		return
+	}
+
 	// Parse profile data
 	profile, err := s.parseProfileFromRequest(requestData)
 	if err != nil {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid profile data: %v", err))
 		return
+	}
+
+	// Handle API key update - if the received API key looks sanitized, preserve the original
+	if configData, ok := requestData["config"].(map[string]interface{}); ok {
+		if apiKey, ok := configData["api_key"].(string); ok && strings.Contains(apiKey, "...") {
+			// This is a sanitized key being sent back, preserve the original
+			profile.Config.APIKey = existingProfile.Config.APIKey
+		}
 	}
 
 	// Ensure name matches URL parameter

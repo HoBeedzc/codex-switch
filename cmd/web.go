@@ -26,6 +26,7 @@ var (
 	webHost   string
 	noBrowser bool
 	debugMode bool
+	quietMode bool
 )
 
 func init() {
@@ -33,8 +34,9 @@ func init() {
 
 	webCmd.Flags().IntVarP(&webPort, "port", "p", 13500, "Port to run web server on")
 	webCmd.Flags().StringVarP(&webHost, "host", "H", "127.0.0.1", "Host to bind web server to")
-	webCmd.Flags().BoolVar(&noBrowser, "no-browser", false, "Don't automatically open browser")
+	webCmd.Flags().BoolVarP(&noBrowser, "no-browser", "n", false, "Don't automatically open browser")
 	webCmd.Flags().BoolVarP(&debugMode, "debug", "d", false, "Enable debug mode")
+	webCmd.Flags().BoolVarP(&quietMode, "quiet", "q", false, "Suppress startup messages")
 }
 
 func runWebCommand(cmd *cobra.Command, args []string) error {
@@ -57,9 +59,11 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 	// Start server in goroutine
 	serverErrors := make(chan error, 1)
 	go func() {
-		fmt.Printf("🌐 Starting web server at http://%s:%d\n", webHost, webPort)
-		fmt.Printf("📝 Web interface for Codex Switch profile management\n")
-		fmt.Printf("⚡ Press Ctrl+C to stop\n\n")
+		if !quietMode {
+			fmt.Printf("🌐 Starting web server at http://%s:%d\n", webHost, webPort)
+			fmt.Printf("📝 Web interface for Codex Switch profile management\n")
+			fmt.Printf("⚡ Press Ctrl+C to stop\n\n")
+		}
 
 		if err := server.Start(); err != nil {
 			serverErrors <- err
@@ -69,17 +73,21 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 	// Wait a moment for server to start, then open browser
 	if !noBrowser {
 		time.Sleep(500 * time.Millisecond)
-		openBrowser(fmt.Sprintf("http://%s:%d", webHost, webPort))
+		openBrowser(fmt.Sprintf("http://%s:%d", webHost, webPort), quietMode)
 	}
 
 	// Wait for shutdown signal or server error
 	select {
 	case <-stop:
-		fmt.Println("\n🔄 Shutting down web server...")
+		if !quietMode {
+			fmt.Println("\n🔄 Shutting down web server...")
+		}
 		if err := server.Shutdown(); err != nil {
 			return fmt.Errorf("failed to shutdown server: %w", err)
 		}
-		fmt.Println("✅ Web server stopped")
+		if !quietMode {
+			fmt.Println("✅ Web server stopped")
+		}
 		return nil
 
 	case err := <-serverErrors:
@@ -87,7 +95,7 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 	}
 }
 
-func openBrowser(url string) {
+func openBrowser(url string, quiet bool) {
 	var err error
 
 	switch runtime.GOOS {
@@ -98,11 +106,13 @@ func openBrowser(url string) {
 	case "darwin":
 		err = exec.Command("open", url).Start()
 	default:
-		fmt.Printf("📱 Please open your browser and navigate to: %s\n", url)
+		if !quiet {
+			fmt.Printf("📱 Please open your browser and navigate to: %s\n", url)
+		}
 		return
 	}
 
-	if err != nil {
+	if err != nil && !quiet {
 		fmt.Printf("⚠️  Could not open browser automatically. Please navigate to: %s\n", url)
 	}
 }
