@@ -174,3 +174,115 @@ func GetBuiltinTemplate(name string) (*Template, bool) {
 	}
 	return &template, true
 }
+
+// IsBuiltinTemplate returns true if the given name is a builtin template
+func (m *Manager) IsBuiltinTemplate(name string) bool {
+	_, exists := builtinTemplates[name]
+	return exists
+}
+
+// CopyTemplate creates a copy of a template with a new name
+// Allows copying from builtin templates to custom templates
+// Prevents overwriting builtin templates
+func (m *Manager) CopyTemplate(srcName, destName string) error {
+	// Validate input parameters
+	if srcName == "" || destName == "" {
+		return fmt.Errorf("source and destination names cannot be empty")
+	}
+
+	if srcName == destName {
+		return fmt.Errorf("source and destination names cannot be the same")
+	}
+
+	// Check if source template exists
+	if !m.TemplateExists(srcName) {
+		return fmt.Errorf("template '%s' does not exist", srcName)
+	}
+
+	// Prevent overwriting builtin templates
+	if m.IsBuiltinTemplate(destName) {
+		return fmt.Errorf("cannot overwrite built-in template '%s'", destName)
+	}
+
+	// Check if destination already exists (should be handled by command layer)
+	destPath := filepath.Join(m.templatesDir, destName+".yaml")
+	if _, err := os.Stat(destPath); err == nil {
+		return fmt.Errorf("destination template '%s' already exists", destName)
+	}
+
+	// Load source template
+	srcTemplate, err := m.LoadTemplate(srcName)
+	if err != nil {
+		return fmt.Errorf("failed to load source template '%s': %w", srcName, err)
+	}
+
+	// Create destination template with new name
+	destTemplate := *srcTemplate
+	destTemplate.Name = destName
+
+	// Save the destination template
+	if err := m.SaveTemplate(&destTemplate); err != nil {
+		return fmt.Errorf("failed to save copied template '%s': %w", destName, err)
+	}
+
+	return nil
+}
+
+// RenameTemplate renames a template from oldName to newName
+// Prevents renaming builtin templates
+// Prevents renaming to builtin template names
+func (m *Manager) RenameTemplate(oldName, newName string) error {
+	// Validate input parameters
+	if oldName == "" || newName == "" {
+		return fmt.Errorf("old and new names cannot be empty")
+	}
+
+	if oldName == newName {
+		return fmt.Errorf("old and new names cannot be the same")
+	}
+
+	// Prevent renaming builtin templates
+	if m.IsBuiltinTemplate(oldName) {
+		return fmt.Errorf("cannot rename built-in template")
+	}
+
+	// Check if source template exists
+	if !m.TemplateExists(oldName) {
+		return fmt.Errorf("template '%s' does not exist", oldName)
+	}
+
+	// Prevent renaming to builtin template names
+	if m.IsBuiltinTemplate(newName) {
+		return fmt.Errorf("cannot overwrite built-in template '%s'", newName)
+	}
+
+	// Check if new name already exists (should be handled by command layer)
+	newPath := filepath.Join(m.templatesDir, newName+".yaml")
+	if _, err := os.Stat(newPath); err == nil {
+		return fmt.Errorf("template '%s' already exists", newName)
+	}
+
+	// Load the template
+	template, err := m.LoadTemplate(oldName)
+	if err != nil {
+		return fmt.Errorf("failed to load template '%s': %w", oldName, err)
+	}
+
+	// Update the template name
+	template.Name = newName
+
+	// Save with new name
+	if err := m.SaveTemplate(template); err != nil {
+		return fmt.Errorf("failed to save renamed template '%s': %w", newName, err)
+	}
+
+	// Remove old template file (only for custom templates)
+	oldPath := filepath.Join(m.templatesDir, oldName+".yaml")
+	if err := os.Remove(oldPath); err != nil {
+		// Try to cleanup the new file if old file removal fails
+		_ = os.Remove(newPath)
+		return fmt.Errorf("failed to remove old template file '%s': %w", oldName, err)
+	}
+
+	return nil
+}
