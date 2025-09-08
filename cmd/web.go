@@ -87,7 +87,6 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 	}
 }
 
-// openBrowser opens the default browser to the given URL
 func openBrowser(url string) {
 	var err error
 

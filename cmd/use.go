@@ -179,13 +179,11 @@ func runUse(cmd *cobra.Command, args []string) error {
 	}
 
 	ui.Success(fmt.Sprintf("Successfully switched to profile '%s'", profileName))
-	fmt.Println("\nConfiguration files updated:")
-	fmt.Println("  - ~/.codex/auth.json")
-	fmt.Println("  - ~/.codex/config.toml")
 	if !skipVSCode {
-		fmt.Println("  - VSCode settings.json")
+		ui.Info("Configuration files updated. Restart VSCode for changes to take effect.")
+	} else {
+		ui.Info("Configuration files updated.")
 	}
-	ui.Info("Changes are now active. You may need to restart VSCode for changes to take effect.")
 
 	// Launch codex if requested
 	if launch {
@@ -220,18 +218,13 @@ func runRealSwitch(manager *config.Manager, profile *config.Profile) error {
 		}
 	}
 
-	fmt.Println("Applying real configuration changes...")
-
-	// Apply the configuration changes
 	if err := configApplier.ApplyProfile(profile.Name); err != nil {
 		return fmt.Errorf("failed to apply configuration changes: %w", err)
 	}
 
-	// Handle VSCode settings separately for better error handling
 	if !skipVSCode {
 		if err := applyVSCodeSettings(profile); err != nil {
 			ui.Warning(fmt.Sprintf("Failed to update VSCode settings: %s", err.Error()))
-			fmt.Println("Codex configuration was still applied successfully.")
 		}
 	}
 
