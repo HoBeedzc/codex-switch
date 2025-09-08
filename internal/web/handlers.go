@@ -464,14 +464,14 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 // sanitizeConfig removes sensitive information from config
 func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 	result := map[string]interface{}{
-		"base_url":                cfg.BaseURL,
-		"model":                   cfg.Model,
-		"log_level":               cfg.LogLevel,
-		"output_format":           cfg.OutputFormat,
-		"model_reasoning_effort":  cfg.ModelReasoningEffort,
+		"base_url":                 cfg.BaseURL,
+		"model":                    cfg.Model,
+		"log_level":                cfg.LogLevel,
+		"output_format":            cfg.OutputFormat,
+		"model_reasoning_effort":   cfg.ModelReasoningEffort,
 		"disable_response_storage": cfg.DisableResponseStorage,
-		"workspace_settings":      cfg.WorkspaceSettings,
-		"plugin_configuration":    cfg.PluginConfiguration,
+		"workspace_settings":       cfg.WorkspaceSettings,
+		"plugin_configuration":     cfg.PluginConfiguration,
 	}
 
 	// Sanitize API key - show only first 8 and last 4 characters

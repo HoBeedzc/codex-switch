@@ -132,21 +132,10 @@ func runNew(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to save profile: %w", err)
 	}
 
-	fmt.Printf("Profile '%s' created successfully!\n", profileName)
+    fmt.Printf("Profile '%s' created successfully.\n", profileName)
+    fmt.Printf("Tip: activate it with: codex-switch use %s\n", profileName)
 
-	// Ask if user wants to switch to this profile
-	if !empty {
-		switchNow, err := ui.PromptForConfirmation("Switch to this profile now?", false)
-		if err == nil && switchNow {
-			if err := manager.SetCurrentProfile(profileName); err != nil {
-				fmt.Printf("Warning: Failed to switch to new profile: %v\n", err)
-			} else {
-				fmt.Printf("Switched to profile '%s'\n", profileName)
-			}
-		}
-	}
-
-	return nil
+    return nil
 }
 
 func loadTemplate(manager *config.Manager, templateName string) (*config.Config, error) {
