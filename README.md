@@ -10,7 +10,7 @@ A powerful CLI tool for managing multiple Codex configuration profiles and seaml
 ## ✨ Features
 
 - 🔧 **Profile Management**: Create, edit, copy, move, and delete Codex configuration profiles
-- 📋 **Template System**: Built-in template for quick profile creation
+- 📋 **Template System**: Built-in template for quick profile creation with template copy/rename operations
 - 🔄 **Import/Export**: Share profiles using `.cxs` files with optional secret exclusion
 - 🧪 **Configuration Testing**: Validate API connectivity and test profile configurations
 - 📝 **Rich CLI Interface**: Interactive commands with prompts, validation, and colorized output
@@ -224,8 +224,9 @@ codex-switch edit my-profile --editor nano
 ```
 
 #### `codex-switch cp <source> <destination>`
-Copy an existing profile to create a new one.
+Copy an existing profile or template to create a new one.
 
+**Profile Operations:**
 ```bash
 # Copy profile
 codex-switch cp work-env staging
@@ -240,9 +241,36 @@ codex-switch cp -i
 codex-switch cp
 ```
 
-#### `codex-switch mv <old-name> <new-name>`
-Rename an existing profile.
+**Template Operations:**
+```bash
+# Copy built-in template to custom template
+codex-switch cp -t default my-custom-template
 
+# Copy template with default naming (copy-of-{source})
+codex-switch cp -t default
+
+# Interactive template selection and naming
+codex-switch cp -t
+
+# Force overwrite existing template
+codex-switch cp -t my-template updated-template --force
+
+# Copy custom template to another name
+codex-switch cp -t my-template team-template
+```
+
+**Template Copy Features:**
+- ✅ Copy from built-in templates to custom templates
+- ✅ Copy between custom templates
+- ✅ Interactive selection shows built-in templates marked as "(built-in)"
+- ✅ Default destination naming: "copy-of-{source-name}"
+- ✅ Built-in template protection (cannot overwrite built-in templates)
+- ✅ Force overwrite for custom templates with `--force`
+
+#### `codex-switch mv <old-name> <new-name>`
+Rename an existing profile or template.
+
+**Profile Operations:**
 ```bash
 # Rename profile
 codex-switch mv old-name new-name
@@ -256,6 +284,29 @@ codex-switch mv -i
 # No-arg interactive (pick source, then enter new name)
 codex-switch mv
 ```
+
+**Template Operations:**
+```bash
+# Rename custom template
+codex-switch mv -t my-template my-updated-template
+
+# Interactive template selection (custom templates only)
+codex-switch mv -t
+
+# Interactive template selection with specific source
+codex-switch mv -t my-template
+
+# Force overwrite when renaming
+codex-switch mv -t old-template existing-name --force
+```
+
+**Template Rename Features:**
+- ✅ Rename custom templates only (built-in templates are protected)
+- ✅ Interactive selection shows only custom templates
+- ✅ Cannot rename to built-in template names
+- ✅ Force overwrite existing custom templates with `--force`
+- ✅ YAML content automatically updated with new name
+- ⚠️ **Note**: Built-in templates (like "default") cannot be renamed
 
 #### `codex-switch rm <profile-name>`
 Remove a profile permanently with confirmation.
@@ -422,13 +473,56 @@ config:
 
 ### Built-in Templates
 
-Codex Switch includes a default template for quick profile creation:
+Codex Switch includes a default template for quick profile creation and supports custom template management:
 
 | Template | Use Case | Key Features |
 |----------|----------|--------------|
 | **default** | General purpose | Standard settings for typical usage |
 
+#### Template Management Operations
+
+**Copy Templates:**
+- Copy built-in templates to create custom variants
+- Copy custom templates for different use cases  
+- Built-in templates are protected from overwriting
+- Interactive selection with built-in template indicators
+
+**Rename Templates:**
+- Rename custom templates only (built-in templates protected)
+- Cannot rename to built-in template names
+- YAML content automatically updated
+- Interactive selection for custom templates
+
+**Template Protection Rules:**
+- ✅ Copy FROM built-in templates (like "default") TO custom names
+- ❌ Rename built-in templates  
+- ❌ Overwrite built-in templates
+- ❌ Rename TO built-in template names
+- ✅ All operations on custom templates (with confirmation/force flags)
+
 ## 🎯 Usage Examples
+
+### Template Management Workflow
+
+```bash
+# Create custom template from built-in default
+codex-switch cp -t default my-work-template
+
+# Create profile from custom template
+codex-switch new work-profile --template my-work-template
+
+# Create variations of templates
+codex-switch cp -t my-work-template my-personal-template
+codex-switch cp -t my-work-template team-shared-template
+
+# Rename templates for better organization
+codex-switch mv -t my-personal-template personal-dev-template
+codex-switch mv -t team-shared-template team-standard-template
+
+# Interactive template management
+codex-switch cp -t    # Select source and enter destination
+codex-switch mv -t    # Select custom template to rename
+```
 
 ### Basic Workflow
 

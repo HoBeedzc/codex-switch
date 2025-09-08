@@ -7,7 +7,7 @@
 ## ✨ 特性
 
 - 🔧 配置档管理：创建、编辑、复制、重命名、删除配置
-- 📋 模板系统：内置模板，快速新建配置
+- 📋 模板系统：内置模板，快速新建配置，支持模板复制和重命名操作
 - 🔄 导入/导出：使用 `.cxs` 文件分享配置，可选择排除敏感信息
 - 🧪 配置测试：验证 API 连通性并测试配置
 - 📝 交互式 CLI：带提示、校验和颜色输出
@@ -221,8 +221,9 @@ codex-switch edit my-profile --editor nano
 ```
 
 #### `codex-switch cp <source> <destination>`
-复制一个已有配置，创建一个新配置。
+复制一个已有配置或模板，创建一个新配置或模板。
 
+**配置档操作：**
 ```bash
 # 复制配置
 codex-switch cp work-env staging
@@ -230,16 +231,43 @@ codex-switch cp work-env staging
 # 目标已存在则强制覆盖
 codex-switch cp dev prod --force
 
-# 交互选择源（显示并默认选中“当前配置”）
+# 交互选择源（显示并默认选中"当前配置"）
 codex-switch cp -i
 
 # 无参交互（先选源，再输入新名称）
 codex-switch cp
 ```
 
-#### `codex-switch mv <old-name> <new-name>`
-重命名已有配置。
+**模板操作：**
+```bash
+# 从内置模板复制到自定义模板
+codex-switch cp -t default my-custom-template
 
+# 复制模板并使用默认命名（copy-of-{源名}）
+codex-switch cp -t default
+
+# 交互式模板选择和命名
+codex-switch cp -t
+
+# 强制覆盖已存在的模板
+codex-switch cp -t my-template updated-template --force
+
+# 在自定义模板间复制
+codex-switch cp -t my-template team-template
+```
+
+**模板复制特性：**
+- ✅ 从内置模板复制到自定义模板
+- ✅ 在自定义模板间复制
+- ✅ 交互选择时内置模板标注"(built-in)"
+- ✅ 默认目标命名：copy-of-{源名}
+- ✅ 内置模板保护（不能覆盖内置模板）
+- ✅ `--force` 强制覆盖自定义模板
+
+#### `codex-switch mv <old-name> <new-name>`
+重命名已有配置或模板。
+
+**配置档操作：**
 ```bash
 # 重命名
 codex-switch mv old-name new-name
@@ -247,12 +275,35 @@ codex-switch mv old-name new-name
 # 目标已存在则强制覆盖
 codex-switch mv development prod --force
 
-# 交互选择源（显示并默认选中“当前配置”）
+# 交互选择源（显示并默认选中"当前配置"）
 codex-switch mv -i
 
 # 无参交互（先选源，再输入新名称）
 codex-switch mv
 ```
+
+**模板操作：**
+```bash
+# 重命名自定义模板
+codex-switch mv -t my-template my-updated-template
+
+# 交互式模板选择（仅显示自定义模板）
+codex-switch mv -t
+
+# 交互式选择指定源模板
+codex-switch mv -t my-template
+
+# 强制覆盖重命名
+codex-switch mv -t old-template existing-name --force
+```
+
+**模板重命名特性：**
+- ✅ 仅可重命名自定义模板（内置模板受保护）
+- ✅ 交互选择仅显示自定义模板
+- ✅ 不可重命名为内置模板名称
+- ✅ `--force` 强制覆盖已存在的自定义模板
+- ✅ YAML 内容的 name 字段自动更新
+- ⚠️ **注意**：内置模板（如"default"）无法重命名
 
 #### `codex-switch rm <profile-name>`
 删除配置（不可恢复）。
@@ -405,13 +456,56 @@ config:
 
 ### 内置模板
 
-内置默认模板可用于快速创建配置：
+内置默认模板可用于快速创建配置，并支持完整的模板管理：
 
 | 模板 | 适用场景 | 关键特性 |
 |------|----------|----------|
 | **default** | 通用用途 | 适合常见场景的标准设置 |
 
+#### 模板管理操作
+
+**复制模板：**
+- 从内置模板复制创建自定义变体
+- 在自定义模板间复制用于不同场景
+- 内置模板受保护，不会被覆盖
+- 交互选择时显示内置模板标识
+
+**重命名模板：**
+- 仅可重命名自定义模板（内置模板受保护）
+- 不可重命名为内置模板名称
+- YAML 内容自动更新
+- 交互选择仅显示自定义模板
+
+**模板保护规则：**
+- ✅ 从内置模板（如"default"）复制到自定义名称
+- ❌ 重命名内置模板
+- ❌ 覆盖内置模板
+- ❌ 重命名为内置模板名称  
+- ✅ 对自定义模板的所有操作（需确认/强制标志）
+
 ## 🎯 使用示例
+
+### 模板管理工作流
+
+```bash
+# 从内置模板创建自定义模板
+codex-switch cp -t default my-work-template
+
+# 从自定义模板创建配置
+codex-switch new work-profile --template my-work-template
+
+# 创建模板的变体
+codex-switch cp -t my-work-template my-personal-template
+codex-switch cp -t my-work-template team-shared-template
+
+# 重命名模板便于管理
+codex-switch mv -t my-personal-template personal-dev-template
+codex-switch mv -t team-shared-template team-standard-template
+
+# 交互式模板管理
+codex-switch cp -t    # 选择源并输入目标名称
+codex-switch mv -t    # 选择自定义模板进行重命名
+```
 
 ### 基础工作流
 
