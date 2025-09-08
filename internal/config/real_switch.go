@@ -54,15 +54,15 @@ type CodexProvider struct {
 	EnvKey  string `toml:"env_key"`
 }
 
-// RealSwitchManager handles actual configuration file switching
-type RealSwitchManager struct {
+// ConfigurationApplier handles applying configuration profiles to external systems
+type ConfigurationApplier struct {
 	manager   *Manager
 	codexDir  string
 	vsCodeDir string
 }
 
-// NewRealSwitchManager creates a new real switch manager
-func NewRealSwitchManager(manager *Manager) (*RealSwitchManager, error) {
+// NewConfigurationApplier creates a new configuration applier
+func NewConfigurationApplier(manager *Manager) (*ConfigurationApplier, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return nil, fmt.Errorf("failed to get home directory: %w", err)
@@ -81,39 +81,39 @@ func NewRealSwitchManager(manager *Manager) (*RealSwitchManager, error) {
 		}
 	}
 
-	rsm := &RealSwitchManager{
+	ca := &ConfigurationApplier{
 		manager:   manager,
 		codexDir:  codexDir,
 		vsCodeDir: vsCodeDir,
 	}
 
-	return rsm, nil
+	return ca, nil
 }
 
-// SwitchToProfile performs real configuration switching
-func (rsm *RealSwitchManager) SwitchToProfile(profileName string) error {
+// ApplyProfile applies the specified profile's configuration to external systems
+func (ca *ConfigurationApplier) ApplyProfile(profileName string) error {
 	// Load the profile
-	profile, err := rsm.manager.LoadProfile(profileName)
+	profile, err := ca.manager.LoadProfile(profileName)
 	if err != nil {
 		return fmt.Errorf("failed to load profile: %w", err)
 	}
 
 	// Convert to extended config format
-	extendedConfig, err := rsm.convertToExtendedConfig(profile)
+	extendedConfig, err := ca.convertToExtendedConfig(profile)
 	if err != nil {
 		return fmt.Errorf("failed to convert profile to extended config: %w", err)
 	}
 
 	// Apply Codex configurations
 	if extendedConfig.CodexConfig != nil {
-		if err := rsm.applyCodexConfig(extendedConfig); err != nil {
+		if err := ca.applyCodexConfig(extendedConfig); err != nil {
 			return fmt.Errorf("failed to apply codex config: %w", err)
 		}
 	}
 
 	// Apply VSCode configurations
 	if extendedConfig.VSCodeConfig != nil {
-		if err := rsm.applyVSCodeConfig(extendedConfig); err != nil {
+		if err := ca.applyVSCodeConfig(extendedConfig); err != nil {
 			return fmt.Errorf("failed to apply vscode config: %w", err)
 		}
 	}
@@ -122,7 +122,7 @@ func (rsm *RealSwitchManager) SwitchToProfile(profileName string) error {
 }
 
 // convertToExtendedConfig converts a Profile to ExtendedConfig
-func (rsm *RealSwitchManager) convertToExtendedConfig(profile *Profile) (*ExtendedConfig, error) {
+func (ca *ConfigurationApplier) convertToExtendedConfig(profile *Profile) (*ExtendedConfig, error) {
 	extended := &ExtendedConfig{
 		Config: profile.Config,
 	}
@@ -196,9 +196,9 @@ func (rsm *RealSwitchManager) convertToExtendedConfig(profile *Profile) (*Extend
 }
 
 // applyCodexConfig applies codex configuration to actual files
-func (rsm *RealSwitchManager) applyCodexConfig(config *ExtendedConfig) error {
+func (ca *ConfigurationApplier) applyCodexConfig(config *ExtendedConfig) error {
 	// Ensure .codex directory exists
-	if err := os.MkdirAll(rsm.codexDir, 0755); err != nil {
+	if err := os.MkdirAll(ca.codexDir, 0755); err != nil {
 		return fmt.Errorf("failed to create .codex directory: %w", err)
 	}
 
@@ -211,7 +211,7 @@ func (rsm *RealSwitchManager) applyCodexConfig(config *ExtendedConfig) error {
 		return fmt.Errorf("failed to marshal auth.json: %w", err)
 	}
 
-	authPath := filepath.Join(rsm.codexDir, "auth.json")
+	authPath := filepath.Join(ca.codexDir, "auth.json")
 	if err := os.WriteFile(authPath, authBytes, 0644); err != nil {
 		return fmt.Errorf("failed to write auth.json: %w", err)
 	}
@@ -255,7 +255,7 @@ env_key = "%s"
 		tomlConfig.ModelProviders[config.CodexConfig.ModelProvider].EnvKey,
 	)
 
-	configPath := filepath.Join(rsm.codexDir, "config.toml")
+	configPath := filepath.Join(ca.codexDir, "config.toml")
 	if err := os.WriteFile(configPath, []byte(tomlContent), 0644); err != nil {
 		return fmt.Errorf("failed to write config.toml: %w", err)
 	}
@@ -264,8 +264,8 @@ env_key = "%s"
 }
 
 // applyVSCodeConfig applies VSCode configuration
-func (rsm *RealSwitchManager) applyVSCodeConfig(config *ExtendedConfig) error {
-	settingsPath := filepath.Join(rsm.vsCodeDir, "settings.json")
+func (ca *ConfigurationApplier) applyVSCodeConfig(config *ExtendedConfig) error {
+	settingsPath := filepath.Join(ca.vsCodeDir, "settings.json")
 
 	// Read existing settings
 	var settings map[string]interface{}
@@ -292,7 +292,7 @@ func (rsm *RealSwitchManager) applyVSCodeConfig(config *ExtendedConfig) error {
 	}
 
 	// Ensure VSCode user directory exists
-	if err := os.MkdirAll(rsm.vsCodeDir, 0755); err != nil {
+	if err := os.MkdirAll(ca.vsCodeDir, 0755); err != nil {
 		return fmt.Errorf("failed to create VSCode directory: %w", err)
 	}
 

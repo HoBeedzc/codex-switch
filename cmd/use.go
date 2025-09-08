@@ -91,10 +91,10 @@ func runUse(cmd *cobra.Command, args []string) error {
 }
 
 func runRealSwitch(manager *config.Manager, profile *config.Profile) error {
-	// Create real switch manager
-	realSwitchManager, err := config.NewRealSwitchManager(manager)
+	// Create configuration applier
+	configApplier, err := config.NewConfigurationApplier(manager)
 	if err != nil {
-		return fmt.Errorf("failed to create real switch manager: %w", err)
+		return fmt.Errorf("failed to create configuration applier: %w", err)
 	}
 
 	// Validate VSCode installation if not skipping
@@ -116,8 +116,8 @@ func runRealSwitch(manager *config.Manager, profile *config.Profile) error {
 	fmt.Println("Applying real configuration changes...")
 
 	// Apply the configuration changes
-	if err := realSwitchManager.SwitchToProfile(profile.Name); err != nil {
-		return fmt.Errorf("failed to apply real configuration changes: %w", err)
+	if err := configApplier.ApplyProfile(profile.Name); err != nil {
+		return fmt.Errorf("failed to apply configuration changes: %w", err)
 	}
 
 	// Handle VSCode settings separately for better error handling
