@@ -44,11 +44,11 @@ func init() {
 
 func runMove(cmd *cobra.Command, args []string) error {
 	templateFlag, _ := cmd.Flags().GetBool("template")
-	
+
 	if templateFlag {
 		return runTemplateMove(cmd, args)
 	}
-	
+
 	return runProfileMove(cmd, args)
 }
 

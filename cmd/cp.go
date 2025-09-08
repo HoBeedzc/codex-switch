@@ -42,11 +42,11 @@ func init() {
 
 func runCopy(cmd *cobra.Command, args []string) error {
 	templateFlag, _ := cmd.Flags().GetBool("template")
-	
+
 	if templateFlag {
 		return runTemplateCopy(cmd, args)
 	}
-	
+
 	return runProfileCopy(cmd, args)
 }
 
