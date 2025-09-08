@@ -1,6 +1,9 @@
 package cmd
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/hobee/codex-switch/internal/config"
 	"github.com/hobee/codex-switch/internal/ui"
 )
@@ -36,10 +39,32 @@ func selectProfileInteractive(manager *config.Manager, actionType string) (strin
 		profileNames[i] = profile.Name
 	}
 
-	selectedProfile, err := ui.PromptForSelection("Select profile to "+actionType, profileNames, 0)
+	// Determine current profile for labeling and default selection
+	currentProfile, _ := manager.GetCurrentProfileName()
+
+	// Build display names with current marker, and compute default index
+	defaultIndex := 0
+	displayNames := make([]string, len(profileNames))
+	for i, name := range profileNames {
+		display := name
+		if currentProfile != "" && name == currentProfile {
+			display = name + " (current)"
+			defaultIndex = i
+		}
+		displayNames[i] = display
+	}
+
+	label := "Select profile to " + actionType
+	if currentProfile != "" {
+		label = fmt.Sprintf("%s (current: %s)", label, currentProfile)
+	}
+
+	selectedProfile, err := ui.PromptForSelection(label, displayNames, defaultIndex)
 	if err != nil {
 		return "", err
 	}
 
+	// Strip the current marker if present
+	selectedProfile = strings.TrimSuffix(selectedProfile, " (current)")
 	return selectedProfile, nil
 }

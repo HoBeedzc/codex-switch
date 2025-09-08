@@ -237,14 +237,16 @@ func handleDeleteSingle(manager *config.Manager, args []string, force, interacti
 		// Get current profile for display purposes
 		currentProfileName, _ := manager.GetCurrentProfileName()
 
-		// Create display options with indicators
+		// Create display options with indicators and default to current
 		var displayOptions []string
 		var profileNames []string
-		for _, profile := range profiles {
+		defaultIndex := 0
+		for i, profile := range profiles {
 			isCurrent := profile.Name == currentProfileName
 			displayName := profile.Name
 			if isCurrent {
 				displayName += " (current)"
+				defaultIndex = i
 			}
 			if profile.Description != "" {
 				displayName += " - " + profile.Description
@@ -254,7 +256,12 @@ func handleDeleteSingle(manager *config.Manager, args []string, force, interacti
 		}
 
 		// Prompt user to select a profile
-		selectedDisplay, err := ui.PromptForSelection("Select profile to remove", displayOptions, 0)
+		label := "Select profile to remove"
+		if currentProfileName != "" {
+			label += " (current: " + currentProfileName + ")"
+		}
+
+		selectedDisplay, err := ui.PromptForSelection(label, displayOptions, defaultIndex)
 		if err != nil {
 			return fmt.Errorf("failed to select profile: %w", err)
 		}

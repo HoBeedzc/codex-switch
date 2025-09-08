@@ -9,7 +9,8 @@ import (
 )
 
 var (
-	skipVSCode bool
+	skipVSCode     bool
+	useInteractive bool
 )
 
 var useCmd = &cobra.Command{
@@ -23,6 +24,7 @@ var useCmd = &cobra.Command{
 
 func init() {
 	useCmd.Flags().BoolVarP(&skipVSCode, "skip-vscode", "", false, "Skip VSCode settings update")
+	useCmd.Flags().BoolVarP(&useInteractive, "interactive", "i", false, "Interactive selection mode")
 
 	rootCmd.AddCommand(useCmd)
 }
@@ -35,9 +37,8 @@ func runUse(cmd *cobra.Command, args []string) error {
 
 	var profileName string
 
-	if len(args) > 0 {
-		profileName = args[0]
-	} else {
+	// If interactive flag is set or no args provided, go interactive
+	if useInteractive || len(args) == 0 {
 		profileName, err = selectProfileInteractive(manager, "switch to")
 		if err != nil {
 			return fmt.Errorf("failed to select profile: %w", err)
@@ -45,6 +46,8 @@ func runUse(cmd *cobra.Command, args []string) error {
 		if profileName == "" {
 			return nil
 		}
+	} else if len(args) > 0 {
+		profileName = args[0]
 	}
 
 	// Check if profile exists

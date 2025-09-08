@@ -132,10 +132,10 @@ func runNew(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to save profile: %w", err)
 	}
 
-    fmt.Printf("Profile '%s' created successfully.\n", profileName)
-    fmt.Printf("Tip: activate it with: codex-switch use %s\n", profileName)
+	fmt.Printf("Profile '%s' created successfully.\n", profileName)
+	fmt.Printf("Tip: activate it with: codex-switch use %s\n", profileName)
 
-    return nil
+	return nil
 }
 
 func loadTemplate(manager *config.Manager, templateName string) (*config.Config, error) {

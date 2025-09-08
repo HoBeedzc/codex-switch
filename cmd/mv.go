@@ -65,11 +65,13 @@ func runMove(cmd *cobra.Command, args []string) error {
 
 		var displayOptions []string
 		var profileNames []string
-		for _, profile := range profiles {
+		defaultIndex := 0
+		for i, profile := range profiles {
 			isCurrent := profile.Name == currentProfileName
 			displayName := profile.Name
 			if isCurrent {
 				displayName += " (current)"
+				defaultIndex = i
 			}
 			if profile.Description != "" {
 				displayName += " - " + profile.Description
@@ -78,7 +80,12 @@ func runMove(cmd *cobra.Command, args []string) error {
 			profileNames = append(profileNames, profile.Name)
 		}
 
-		selectedDisplay, err := ui.PromptForSelection("Select source profile to rename", displayOptions, 0)
+		label := "Select source profile to rename"
+		if currentProfileName != "" {
+			label += " (current: " + currentProfileName + ")"
+		}
+
+		selectedDisplay, err := ui.PromptForSelection(label, displayOptions, defaultIndex)
 		if err != nil {
 			return fmt.Errorf("failed to select source profile: %w", err)
 		}

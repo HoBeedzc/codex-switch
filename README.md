@@ -1,5 +1,7 @@
 # Codex Switch
 
+[中文 README](README.zh.md) | English
+
 [![npm version](https://badge.fury.io/js/codex-switch.svg)](https://badge.fury.io/js/codex-switch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -149,6 +151,9 @@ codex-switch use work-env
 # Interactive selection from available profiles
 codex-switch use
 
+# Force interactive mode and show current profile
+codex-switch use -i
+
 # Skip VSCode settings update
 codex-switch use my-profile --skip-vscode
 ```
@@ -158,6 +163,7 @@ codex-switch use my-profile --skip-vscode
 - Updates `~/.codex/config.toml` with model settings
 - Synchronizes VSCode settings (unless `--skip-vscode` is used)
 - Updates current profile state
+\- In interactive mode (`-i` or no profile arg), the selector shows the currently active profile and defaults the cursor to it
 
 #### `codex-switch list`
 Display all available profiles with detailed information.
@@ -226,6 +232,12 @@ codex-switch cp work-env staging
 
 # Force overwrite if destination exists
 codex-switch cp dev prod --force
+
+# Interactive source selection (shows and defaults to current)
+codex-switch cp -i
+
+# No-arg interactive (pick source, then enter new name)
+codex-switch cp
 ```
 
 #### `codex-switch mv <old-name> <new-name>`
@@ -237,6 +249,12 @@ codex-switch mv old-name new-name
 
 # Force rename with overwrite
 codex-switch mv development prod --force
+
+# Interactive source selection (shows and defaults to current)
+codex-switch mv -i
+
+# No-arg interactive (pick source, then enter new name)
+codex-switch mv
 ```
 
 #### `codex-switch rm <profile-name>`
@@ -248,11 +266,17 @@ codex-switch rm old-profile
 
 # Force removal without confirmation
 codex-switch rm unused-profile --force
+
+# No-arg interactive selection (shows and defaults to current)
+codex-switch rm
+
+# Always prompt for confirmation (does not force selector)
+codex-switch rm -i my-profile
 ```
 
 **Safety Features:**
 - Interactive confirmation prevents accidental deletion
-- Cannot delete currently active profile
+- Clearly warns when deleting the current active profile
 - Provides profile information before deletion
 - Backup recommendations for important profiles
 
