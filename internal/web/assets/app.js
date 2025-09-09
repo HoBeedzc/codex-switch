@@ -2,6 +2,7 @@
 let currentEditingProfile = null;
 let profiles = [];
 let isLoading = false;
+let csrfToken = null;
 
 // DOM Elements
 const elements = {
@@ -60,11 +61,18 @@ const elements = {
 class API {
     static async request(url, options = {}) {
         try {
+            const headers = {
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+
+            // Add CSRF token for state-changing requests
+            if (csrfToken && ['POST', 'PUT', 'DELETE'].includes(options.method)) {
+                headers['X-CSRF-Token'] = csrfToken;
+            }
+
             const response = await fetch(url, {
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...options.headers
-                },
+                headers,
                 ...options
             });
             
@@ -78,6 +86,17 @@ class API {
         } catch (error) {
             console.error('API request failed:', error);
             throw error;
+        }
+    }
+    
+    static async getCSRFToken() {
+        try {
+            const response = await fetch('/api/csrf-token');
+            const data = await response.json();
+            return data.csrf_token;
+        } catch (error) {
+            console.error('Failed to get CSRF token:', error);
+            return null;
         }
     }
     
@@ -545,7 +564,10 @@ async function loadHistory() {
 }
 
 // Event Listeners
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
+    // Initialize CSRF token
+    csrfToken = await API.getCSRFToken();
+    
     // Initialize theme
     initializeTheme();
     

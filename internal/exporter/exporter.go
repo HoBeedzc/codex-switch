@@ -66,8 +66,13 @@ func (e *Exporter) ExportProfile(profile *config.Profile, outputPath string, inc
 		return fmt.Errorf("failed to marshal export data: %w", err)
 	}
 
-	// Write to file
-	if err := os.WriteFile(outputPath, data, 0644); err != nil {
+	// Write to file with appropriate permissions
+	fileMode := os.FileMode(0644)
+	if includeSecrets {
+		// Use secure permissions when exporting secrets
+		fileMode = 0600
+	}
+	if err := os.WriteFile(outputPath, data, fileMode); err != nil {
 		return fmt.Errorf("failed to write export file: %w", err)
 	}
 
@@ -92,28 +97,10 @@ func isSensitiveHeader(key string) bool {
 
 	keyLower := strings.ToLower(key)
 	for _, sensitive := range sensitiveHeaders {
-		if contains(keyLower, sensitive) {
+		if strings.Contains(keyLower, sensitive) {
 			return true
 		}
 	}
 
-	return false
-}
-
-func contains(s, substr string) bool {
-	return len(s) >= len(substr) &&
-		(s == substr ||
-			(len(s) > len(substr) &&
-				(s[:len(substr)] == substr ||
-					s[len(s)-len(substr):] == substr ||
-					containsSubstring(s, substr))))
-}
-
-func containsSubstring(s, substr string) bool {
-	for i := 0; i <= len(s)-len(substr); i++ {
-		if s[i:i+len(substr)] == substr {
-			return true
-		}
-	}
 	return false
 }

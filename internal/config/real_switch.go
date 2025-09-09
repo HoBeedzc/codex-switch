@@ -1,10 +1,13 @@
 package config
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/BurntSushi/toml"
 )
 
 // CodexConfig represents the codex-specific configuration
@@ -69,16 +72,11 @@ func NewConfigurationApplier(manager *Manager) (*ConfigurationApplier, error) {
 	}
 
 	codexDir := filepath.Join(homeDir, ".codex")
-	vsCodeDir := filepath.Join(homeDir, "Library", "Application Support", "Code", "User")
-
-	// On Linux/Windows, VSCode settings are in different locations
-	if _, err := os.Stat(vsCodeDir); os.IsNotExist(err) {
-		// Try Linux location
-		vsCodeDir = filepath.Join(homeDir, ".config", "Code", "User")
-		if _, err := os.Stat(vsCodeDir); os.IsNotExist(err) {
-			// Try Windows location
-			vsCodeDir = filepath.Join(homeDir, "AppData", "Roaming", "Code", "User")
-		}
+	
+	// Use shared VSCode path logic
+	vsCodeDir, err := getVSCodeUserDir()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get VSCode user directory: %w", err)
 	}
 
 	ca := &ConfigurationApplier{
@@ -91,7 +89,7 @@ func NewConfigurationApplier(manager *Manager) (*ConfigurationApplier, error) {
 }
 
 // ApplyProfile applies the specified profile's configuration to external systems
-func (ca *ConfigurationApplier) ApplyProfile(profileName string) error {
+func (ca *ConfigurationApplier) ApplyProfile(profileName string, skipVSCode bool) error {
 	// Load the profile
 	profile, err := ca.manager.LoadProfile(profileName)
 	if err != nil {
@@ -111,8 +109,8 @@ func (ca *ConfigurationApplier) ApplyProfile(profileName string) error {
 		}
 	}
 
-	// Apply VSCode configurations
-	if extendedConfig.VSCodeConfig != nil {
+	// Apply VSCode configurations only if not skipped
+	if !skipVSCode && extendedConfig.VSCodeConfig != nil {
 		if err := ca.applyVSCodeConfig(extendedConfig); err != nil {
 			return fmt.Errorf("failed to apply vscode config: %w", err)
 		}
@@ -127,9 +125,9 @@ func (ca *ConfigurationApplier) convertToExtendedConfig(profile *Profile) (*Exte
 		Config: profile.Config,
 	}
 
-	// Extract codex config if present in workspace settings or plugin configuration
-	if profile.Config.WorkspaceSettings != nil {
-		if codexData, exists := profile.Config.WorkspaceSettings["codex_config"]; exists {
+	// Extract codex config if present in plugin configuration
+	if profile.Config.PluginConfiguration != nil {
+		if codexData, exists := profile.Config.PluginConfiguration["codex_config"]; exists {
 			if codexMap, ok := codexData.(map[string]interface{}); ok {
 				codexConfig := &CodexConfig{}
 				// Convert map to struct
@@ -197,8 +195,8 @@ func (ca *ConfigurationApplier) convertToExtendedConfig(profile *Profile) (*Exte
 
 // applyCodexConfig applies codex configuration to actual files
 func (ca *ConfigurationApplier) applyCodexConfig(config *ExtendedConfig) error {
-	// Ensure .codex directory exists
-	if err := os.MkdirAll(ca.codexDir, 0755); err != nil {
+	// Ensure .codex directory exists with secure permissions
+	if err := os.MkdirAll(ca.codexDir, 0700); err != nil {
 		return fmt.Errorf("failed to create .codex directory: %w", err)
 	}
 
@@ -212,7 +210,8 @@ func (ca *ConfigurationApplier) applyCodexConfig(config *ExtendedConfig) error {
 	}
 
 	authPath := filepath.Join(ca.codexDir, "auth.json")
-	if err := os.WriteFile(authPath, authBytes, 0644); err != nil {
+	// Use secure permissions for auth.json as it contains API keys
+	if err := os.WriteFile(authPath, authBytes, 0600); err != nil {
 		return fmt.Errorf("failed to write auth.json: %w", err)
 	}
 
@@ -232,31 +231,15 @@ func (ca *ConfigurationApplier) applyCodexConfig(config *ExtendedConfig) error {
 		},
 	}
 
-	// Convert to TOML format manually since we need specific formatting
-	tomlContent := fmt.Sprintf(`model_provider = "%s"
-model = "%s"
-model_reasoning_effort = "%s"
-disable_response_storage = %t
-
-[model_providers.%s]
-name = "%s"
-base_url = "%s"
-wire_api = "%s"
-env_key = "%s"
-`,
-		tomlConfig.ModelProvider,
-		tomlConfig.Model,
-		tomlConfig.ModelReasoningEffort,
-		tomlConfig.DisableResponseStorage,
-		tomlConfig.ModelProvider,
-		tomlConfig.ModelProviders[config.CodexConfig.ModelProvider].Name,
-		tomlConfig.ModelProviders[config.CodexConfig.ModelProvider].BaseURL,
-		tomlConfig.ModelProviders[config.CodexConfig.ModelProvider].WireAPI,
-		tomlConfig.ModelProviders[config.CodexConfig.ModelProvider].EnvKey,
-	)
+	// Use TOML encoder for safe generation
+	var buf bytes.Buffer
+	encoder := toml.NewEncoder(&buf)
+	if err := encoder.Encode(tomlConfig); err != nil {
+		return fmt.Errorf("failed to encode TOML: %w", err)
+	}
 
 	configPath := filepath.Join(ca.codexDir, "config.toml")
-	if err := os.WriteFile(configPath, []byte(tomlContent), 0644); err != nil {
+	if err := os.WriteFile(configPath, buf.Bytes(), 0644); err != nil {
 		return fmt.Errorf("failed to write config.toml: %w", err)
 	}
 

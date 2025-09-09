@@ -96,7 +96,7 @@ func TestConvertToExtendedConfig(t *testing.T) {
 			APIKey:  "test-api-key",
 			BaseURL: "https://api.test.com/v1",
 			Model:   "gpt-4",
-			WorkspaceSettings: map[string]interface{}{
+			PluginConfiguration: map[string]interface{}{
 				"codex_config": map[string]interface{}{
 					"model_provider":         "openai",
 					"model":                  "gpt-4",
@@ -105,8 +105,6 @@ func TestConvertToExtendedConfig(t *testing.T) {
 					"env_key":                "OPENAI_API_KEY",
 					"base_url":               "https://api.test.com/v1",
 				},
-			},
-			PluginConfiguration: map[string]interface{}{
 				"vscode_config": map[string]interface{}{
 					"chatgpt.apiBase": "https://api.test.com/v1",
 					"chatgpt.config": map[string]interface{}{
@@ -298,8 +296,8 @@ func TestConfigurationApplier_ApplyProfile(t *testing.T) {
 		t.Fatalf("Failed to save test profile: %v", err)
 	}
 
-	// Test applying profile
-	err = ca.ApplyProfile(testProfile.Name)
+	// Test applying profile (skipVSCode = true for testing)
+	err = ca.ApplyProfile(testProfile.Name, true)
 	if err != nil {
 		t.Fatalf("Failed to apply profile: %v", err)
 	}

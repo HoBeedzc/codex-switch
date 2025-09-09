@@ -451,15 +451,9 @@ config:
   output_format: "json"
 ```
 
-### Workspace Integration
+### Plugin Configuration
 
 ```yaml
-  
-  # Workspace Integration
-  workspace_settings:
-    editor: "vscode"
-    auto_format: true
-    syntax_highlighting: true
   
   # Plugin Configuration
   plugin_configuration:

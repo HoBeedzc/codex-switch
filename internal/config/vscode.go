@@ -26,27 +26,39 @@ func NewVSCodeManager() (*VSCodeManager, error) {
 	}, nil
 }
 
-// getVSCodeSettingsPath returns the platform-specific VSCode settings path
-func getVSCodeSettingsPath() (string, error) {
+// getVSCodeUserDir returns the platform-specific VSCode User directory
+func getVSCodeUserDir() (string, error) {
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("failed to get home directory: %w", err)
 	}
-
-	var settingsPath string
+	
+	var userDir string
 	switch runtime.GOOS {
 	case "darwin": // macOS
-		settingsPath = filepath.Join(homeDir, "Library", "Application Support", "Code", "User", "settings.json")
+		userDir = filepath.Join(homeDir, "Library", "Application Support", "Code", "User")
 	case "linux":
-		settingsPath = filepath.Join(homeDir, ".config", "Code", "User", "settings.json")
+		userDir = filepath.Join(homeDir, ".config", "Code", "User")
 	case "windows":
-		settingsPath = filepath.Join(homeDir, "AppData", "Roaming", "Code", "User", "settings.json")
+		userDir = filepath.Join(homeDir, "AppData", "Roaming", "Code", "User")
 	default:
 		return "", fmt.Errorf("unsupported platform: %s", runtime.GOOS)
 	}
+	
+	return userDir, nil
+}
 
+// getVSCodeSettingsPath returns the platform-specific VSCode settings path
+func getVSCodeSettingsPath() (string, error) {
+	userDir, err := getVSCodeUserDir()
+	if err != nil {
+		return "", err
+	}
+	
+	settingsPath := filepath.Join(userDir, "settings.json")
+	
 	// Ensure the directory exists
-	if err := os.MkdirAll(filepath.Dir(settingsPath), 0755); err != nil {
+	if err := os.MkdirAll(userDir, 0755); err != nil {
 		return "", fmt.Errorf("failed to create VSCode settings directory: %w", err)
 	}
 

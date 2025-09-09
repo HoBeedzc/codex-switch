@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"regexp"
 	"runtime"
 	"strings"
 	"syscall"
@@ -76,7 +77,21 @@ func isCodexCLI(execPath string) bool {
 	}
 
 	outputStr := strings.ToLower(string(output))
-	return strings.Contains(outputStr, "codex-cli") || strings.Contains(outputStr, "codex")
+	
+	// Look for specific codex-cli patterns
+	if strings.Contains(outputStr, "codex-cli") {
+		return true
+	}
+	
+	// More restrictive pattern: "codex" followed by version-like pattern
+	// This matches patterns like "codex version 1.2.3" or "codex v1.2.3"
+	codexPattern := `codex\s+(version\s+|v)?\d+\.\d+`
+	matched, err := regexp.MatchString(codexPattern, outputStr)
+	if err != nil {
+		return false
+	}
+	
+	return matched
 }
 
 // launchCodexCLI launches the codex CLI with the specified profile
@@ -207,62 +222,20 @@ func runRealSwitch(manager *config.Manager, profile *config.Profile) error {
 		vscodeManager, err := config.NewVSCodeManager()
 		if err != nil {
 			ui.Warning(err.Error())
-			fmt.Println("Continuing without VSCode integration...")
+			ui.Info("Continuing without VSCode integration...")
 			skipVSCode = true
 		} else {
 			if err := vscodeManager.ValidateVSCodeInstallation(); err != nil {
 				ui.Warning(err.Error())
-				fmt.Println("Continuing without VSCode integration...")
+				ui.Info("Continuing without VSCode integration...")
 				skipVSCode = true
 			}
 		}
 	}
 
-	if err := configApplier.ApplyProfile(profile.Name); err != nil {
+	if err := configApplier.ApplyProfile(profile.Name, skipVSCode); err != nil {
 		return fmt.Errorf("failed to apply configuration changes: %w", err)
 	}
 
-	if !skipVSCode {
-		if err := applyVSCodeSettings(profile); err != nil {
-			ui.Warning(fmt.Sprintf("Failed to update VSCode settings: %s", err.Error()))
-		}
-	}
-
 	return nil
-}
-
-func applyVSCodeSettings(profile *config.Profile) error {
-	vscodeManager, err := config.NewVSCodeManager()
-	if err != nil {
-		return err
-	}
-
-	// Extract VSCode config from profile
-	var vscodeConfig *config.VSCodeConfig
-	if profile.Config.PluginConfiguration != nil {
-		if vscodeData, exists := profile.Config.PluginConfiguration["vscode_config"]; exists {
-			if vscodeMap, ok := vscodeData.(map[string]interface{}); ok {
-				vscodeConfig = &config.VSCodeConfig{}
-				if apiBase, ok := vscodeMap["chatgpt.apiBase"].(string); ok {
-					vscodeConfig.APIBase = apiBase
-				}
-				if config, ok := vscodeMap["chatgpt.config"].(map[string]interface{}); ok {
-					vscodeConfig.Config = config
-				}
-			}
-		}
-	}
-
-	if vscodeConfig == nil {
-		// Create default VSCode config based on profile
-		vscodeConfig = &config.VSCodeConfig{
-			APIBase: profile.Config.BaseURL,
-			Config: map[string]interface{}{
-				"preferred_auth_method": "apikey",
-				"model":                 profile.Config.Model,
-			},
-		}
-	}
-
-	return vscodeManager.ApplySettings(vscodeConfig)
 }

@@ -204,55 +204,6 @@ func TestIsSensitiveHeader(t *testing.T) {
 	}
 }
 
-func TestContains(t *testing.T) {
-	tests := []struct {
-		s        string
-		substr   string
-		expected bool
-	}{
-		{"authorization", "auth", true},
-		{"x-api-key", "api", true},
-		{"bearer-token", "bearer", true},
-		{"user-agent", "secret", false},
-		{"", "", true},
-		{"test", "", true},
-		{"", "test", false},
-		{"short", "longer", false},
-	}
-
-	for _, test := range tests {
-		result := contains(test.s, test.substr)
-		if result != test.expected {
-			t.Errorf("contains(%s, %s): expected %v, got %v", test.s, test.substr, test.expected, result)
-		}
-	}
-}
-
-func TestContainsSubstring(t *testing.T) {
-	tests := []struct {
-		s        string
-		substr   string
-		expected bool
-	}{
-		{"hello world", "world", true},
-		{"hello world", "hello", true},
-		{"hello world", "lo wo", true},
-		{"hello world", "xyz", false},
-		{"test", "test", true},
-		{"test", "testing", false},
-		{"", "", true},
-		{"test", "", true},
-		{"", "test", false},
-	}
-
-	for _, test := range tests {
-		result := containsSubstring(test.s, test.substr)
-		if result != test.expected {
-			t.Errorf("containsSubstring(%s, %s): expected %v, got %v", test.s, test.substr, test.expected, result)
-		}
-	}
-}
-
 func TestExportProfilePreservesOriginal(t *testing.T) {
 	profile := &config.Profile{
 		Name: "original-profile",

@@ -27,7 +27,6 @@ var builtinTemplates = map[string]Template{
 			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
 			DisableResponseStorage: true,
-			OpenAIAPIKey:           "",
 		},
 		Tags: []string{"general", "default"},
 	},

@@ -20,6 +20,21 @@ import (
 //go:embed assets/*
 var staticAssets embed.FS
 
+// handleCSRFToken returns the CSRF token for client-side requests
+func (s *Server) handleCSRFToken(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	response := map[string]string{
+		"csrf_token": s.csrfToken,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
+}
+
 // handleStatic serves static files
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
@@ -383,17 +398,26 @@ func (s *Server) handleImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Create temporary file for import
-	tempFile := filepath.Join(os.TempDir(), header.Filename)
-	if err := os.WriteFile(tempFile, content, 0644); err != nil {
+	// Create secure temporary file for import
+	tempFile, err := os.CreateTemp("", "codex-import-*.cxs")
+	if err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to create temp file: %v", err))
 		return
 	}
-	defer os.Remove(tempFile)
+	tempFilePath := tempFile.Name()
+	defer os.Remove(tempFilePath)
+	defer tempFile.Close()
+
+	// Write content to temp file
+	if _, err := tempFile.Write(content); err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to write temp file: %v", err))
+		return
+	}
+	tempFile.Close() // Close before reading in importer
 
 	// Use importer to import profile
 	imp := importer.New()
-	importedProfile, err := imp.ImportProfile(tempFile)
+	importedProfile, err := imp.ImportProfile(tempFilePath)
 	if err != nil {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Failed to import profile: %v", err))
 		return
@@ -452,16 +476,23 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 	// Use exporter to create export data
 	exp := exporter.New()
 
-	// Create temporary file for export
-	tempFile := filepath.Join(os.TempDir(), fmt.Sprintf("%s.cxs", name))
-	if err := exp.ExportProfile(profile, tempFile, includeSecrets); err != nil {
+	// Create secure temporary file for export
+	tempFile, err := os.CreateTemp("", "codex-export-*.cxs")
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to create temp file: %v", err))
+		return
+	}
+	tempFilePath := tempFile.Name()
+	defer os.Remove(tempFilePath)
+	tempFile.Close() // Close immediately, exporter will reopen
+
+	if err := exp.ExportProfile(profile, tempFilePath, includeSecrets); err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to export profile: %v", err))
 		return
 	}
-	defer os.Remove(tempFile)
 
 	// Read the exported data to send as response
-	exportData, err := os.ReadFile(tempFile)
+	exportData, err := os.ReadFile(tempFilePath)
 	if err != nil {
 		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to read export data: %v", err))
 		return
@@ -485,7 +516,6 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 		"output_format":            cfg.OutputFormat,
 		"model_reasoning_effort":   cfg.ModelReasoningEffort,
 		"disable_response_storage": cfg.DisableResponseStorage,
-		"workspace_settings":       cfg.WorkspaceSettings,
 		"plugin_configuration":     cfg.PluginConfiguration,
 	}
 
@@ -569,9 +599,6 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	}
 
 	// Map fields
-	if v, ok := data["workspace_settings"].(map[string]interface{}); ok {
-		cfg.WorkspaceSettings = v
-	}
 
 	if v, ok := data["plugin_configuration"].(map[string]interface{}); ok {
 		cfg.PluginConfiguration = v

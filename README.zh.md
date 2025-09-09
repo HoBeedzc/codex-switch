@@ -435,15 +435,9 @@ config:
   output_format: "json"
 ```
 
-### 工作区集成
+### 插件配置
 
 ```yaml
-  # 工作区集成
-  workspace_settings:
-    editor: "vscode"
-    auto_format: true
-    syntax_highlighting: true
-  
   # 插件配置
   plugin_configuration:
     vscode_config:

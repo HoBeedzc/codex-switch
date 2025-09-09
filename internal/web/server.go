@@ -2,19 +2,24 @@ package web
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/hobee/codex-switch/internal/config"
 )
 
 type Server struct {
-	manager *config.Manager
-	server  *http.Server
-	debug   bool
+	manager     *config.Manager
+	server      *http.Server
+	debug       bool
+	csrfToken   string
+	allowedPort string
 }
 
 type APIResponse struct {
@@ -29,9 +34,18 @@ func NewServer(manager *config.Manager, host string, port int, debug bool) (*Ser
 		return nil, fmt.Errorf("manager cannot be nil")
 	}
 
+	// Generate CSRF token
+	tokenBytes := make([]byte, 32)
+	if _, err := rand.Read(tokenBytes); err != nil {
+		return nil, fmt.Errorf("failed to generate CSRF token: %w", err)
+	}
+	csrfToken := hex.EncodeToString(tokenBytes)
+
 	s := &Server{
-		manager: manager,
-		debug:   debug,
+		manager:     manager,
+		debug:       debug,
+		csrfToken:   csrfToken,
+		allowedPort: fmt.Sprintf("%d", port),
 	}
 
 	// Setup HTTP server
@@ -47,6 +61,10 @@ func NewServer(manager *config.Manager, host string, port int, debug bool) (*Ser
 	}
 
 	return s, nil
+}
+
+func (s *Server) GetCSRFToken() string {
+	return s.csrfToken
 }
 
 func (s *Server) Start() error {
@@ -67,6 +85,8 @@ func (s *Server) setupRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/", s.handleStatic)
 	mux.HandleFunc("/static/", s.handleStatic)
 
+	// API endpoints  
+	mux.HandleFunc("/api/csrf-token", s.handleCSRFToken)
 	mux.HandleFunc("/api/profiles", s.handleProfiles)
 	mux.HandleFunc("/api/profiles/", s.handleProfilesWithName)
 	mux.HandleFunc("/api/state", s.handleState)
@@ -78,13 +98,35 @@ func (s *Server) setupRoutes(mux *http.ServeMux) {
 
 func (s *Server) corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		// Restrict CORS to localhost with the expected port
+		allowedOrigin := fmt.Sprintf("http://127.0.0.1:%s", s.allowedPort)
+		origin := r.Header.Get("Origin")
+		
+		// Allow requests from the expected localhost origin or no origin (direct access)
+		if origin == "" || origin == allowedOrigin {
+			if origin != "" {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+			}
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CSRF-Token")
+		} else {
+			// Reject requests from other origins
+			http.Error(w, "Forbidden: Invalid origin", http.StatusForbidden)
+			return
+		}
 
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
 			return
+		}
+
+		// For state-changing requests, require CSRF token
+		if strings.HasPrefix(r.URL.Path, "/api/") && (r.Method == "POST" || r.Method == "PUT" || r.Method == "DELETE") {
+			csrfToken := r.Header.Get("X-CSRF-Token")
+			if csrfToken != s.csrfToken {
+				http.Error(w, "Forbidden: Invalid CSRF token", http.StatusForbidden)
+				return
+			}
 		}
 
 		next.ServeHTTP(w, r)
