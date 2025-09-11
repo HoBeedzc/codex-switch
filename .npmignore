@@ -1,0 +1,41 @@
+# Source code
+*.go
+go.mod
+go.sum
+/cmd
+/internal
+/scripts/build.sh
+
+# Development files
+.git
+.gitignore
+.github
+*.test
+*.test.exe
+coverage.out
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Documentation
+CLAUDE.md
+*.zh.md
+
+# Test files
+*_test.go
+testdata/
+
+# Build artifacts (keep only the compiled binaries)
+/bin/codex-switch-*-*
+!/bin/codex-switch-darwin-amd64
+!/bin/codex-switch-darwin-arm64
+!/bin/codex-switch-linux-amd64
+!/bin/codex-switch-linux-arm64
+!/bin/codex-switch-windows-amd64.exe
+!/bin/codex-switch-windows-arm64.exe
+
+# Config files
+.codex-switch/

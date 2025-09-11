@@ -15,6 +15,12 @@ const elements = {
     refreshBtn: document.getElementById('refreshBtn'),
     themeToggle: document.getElementById('themeToggle'),
     
+    // Dashboard stats
+    totalProfiles: document.getElementById('totalProfiles'),
+    activeProfileStat: document.getElementById('activeProfileStat'),
+    lastUsedStat: document.getElementById('lastUsedStat'),
+    systemStatus: document.getElementById('systemStatus'),
+    
     // Profiles tab
     searchInput: document.getElementById('searchInput'),
     newProfileBtn: document.getElementById('newProfileBtn'),
@@ -278,9 +284,45 @@ async function updateCurrentProfile() {
         const response = await API.getState();
         const currentProfile = response.data.current_profile;
         elements.currentProfileName.textContent = currentProfile || 'None';
+        
+        // Update dashboard stats
+        updateDashboardStats(currentProfile);
     } catch (error) {
         console.error('Failed to get current profile:', error);
         elements.currentProfileName.textContent = 'Unknown';
+        updateDashboardStats(null);
+    }
+}
+
+// Update dashboard statistics
+function updateDashboardStats(currentProfile) {
+    // Update total profiles count
+    elements.totalProfiles.textContent = profiles.length;
+    
+    // Update active profile
+    elements.activeProfileStat.textContent = currentProfile || 'NONE';
+    
+    // Update last used profile with time
+    if (profiles.length > 0) {
+        const sortedProfiles = [...profiles].sort((a, b) => 
+            new Date(b.updated_at) - new Date(a.updated_at)
+        );
+        const lastUsed = sortedProfiles[0];
+        elements.lastUsedStat.textContent = lastUsed ? formatTimeAgo(lastUsed.updated_at) : '--';
+    } else {
+        elements.lastUsedStat.textContent = '--';
+    }
+    
+    // Update system status based on profiles and current state
+    if (currentProfile && profiles.length > 0) {
+        elements.systemStatus.textContent = 'ACTIVE';
+        elements.systemStatus.style.color = 'var(--pixel-success)';
+    } else if (profiles.length > 0) {
+        elements.systemStatus.textContent = 'READY';
+        elements.systemStatus.style.color = 'var(--pixel-accent-blue)';
+    } else {
+        elements.systemStatus.textContent = 'SETUP';
+        elements.systemStatus.style.color = 'var(--pixel-warning)';
     }
 }
 
@@ -290,6 +332,9 @@ function renderProfiles(profilesToRender) {
         return profile.name.toLowerCase().includes(searchTerm) ||
                (profile.description && profile.description.toLowerCase().includes(searchTerm));
     });
+    
+    // Update dashboard stats whenever profiles are rendered
+    updateDashboardStats(elements.currentProfileName.textContent !== 'None' ? elements.currentProfileName.textContent : null);
     
     if (filteredProfiles.length === 0) {
         elements.profilesGrid.style.display = 'none';

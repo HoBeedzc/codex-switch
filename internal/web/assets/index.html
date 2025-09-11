@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Codex Switch - Configuration Manager</title>
+    <title>🎮 Codex Switch - Pixel Dashboard</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/styles.css">
 </head>
@@ -13,8 +13,8 @@
         <div class="header-content">
             <div class="header-left">
                 <h1 class="logo">
-                    <span class="logo-icon">🔄</span>
-                    Codex Switch
+                    <span class="logo-icon">🎮</span>
+                    CODEX SWITCH
                 </h1>
                 <div class="current-profile" id="currentProfile">
                     <span class="current-label">Active:</span>
@@ -24,9 +24,11 @@
             <div class="header-right">
                 <button class="btn btn-secondary" id="refreshBtn" title="Refresh">
                     <span class="btn-icon">🔄</span>
+                    REFRESH
                 </button>
                 <button class="btn btn-secondary" id="themeToggle" title="Toggle Theme">
                     <span class="btn-icon">🌙</span>
+                    THEME
                 </button>
             </div>
         </div>
@@ -36,16 +38,16 @@
     <nav class="nav">
         <div class="nav-content">
             <button class="nav-item active" data-tab="profiles">
-                <span class="nav-icon">📋</span>
-                Profiles
+                <span class="nav-icon">💾</span>
+                PROFILES
             </button>
             <button class="nav-item" data-tab="history">
                 <span class="nav-icon">📊</span>
-                History
+                HISTORY
             </button>
             <button class="nav-item" data-tab="settings">
                 <span class="nav-icon">⚙️</span>
-                Settings
+                SETTINGS
             </button>
         </div>
     </nav>
@@ -54,6 +56,38 @@
     <main class="main">
         <!-- Profiles Tab -->
         <div id="profiles" class="tab-content active">
+            <!-- Dashboard Stats Section -->
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-icon">💾</div>
+                    <div class="stat-info">
+                        <div class="stat-label">TOTAL PROFILES</div>
+                        <div class="stat-value" id="totalProfiles">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⚡</div>
+                    <div class="stat-info">
+                        <div class="stat-label">ACTIVE PROFILE</div>
+                        <div class="stat-value" id="activeProfileStat">NONE</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-info">
+                        <div class="stat-label">LAST USED</div>
+                        <div class="stat-value" id="lastUsedStat">--</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔧</div>
+                    <div class="stat-info">
+                        <div class="stat-label">STATUS</div>
+                        <div class="stat-value" id="systemStatus">READY</div>
+                    </div>
+                </div>
+            </div>
+
             <div class="content-header">
                 <div class="search-section">
                     <div class="search-box">
@@ -62,7 +96,7 @@
                     </div>
                     <button class="btn btn-primary" id="newProfileBtn">
                         <span class="btn-icon">➕</span>
-                        New Profile
+                        NEW PROFILE
                     </button>
                 </div>
             </div>
@@ -73,17 +107,17 @@
             
             <div class="loading" id="loadingProfiles">Loading profiles...</div>
             <div class="empty-state" id="emptyState" style="display: none;">
-                <div class="empty-icon">📋</div>
-                <h3>No Profiles Found</h3>
+                <div class="empty-icon">💾</div>
+                <h3>NO PROFILES FOUND</h3>
                 <p>Create your first profile to get started</p>
-                <button class="btn btn-primary" onclick="showCreateModal()">Create Profile</button>
+                <button class="btn btn-primary" onclick="showCreateModal()">CREATE PROFILE</button>
             </div>
         </div>
 
         <!-- History Tab -->
         <div id="history" class="tab-content">
             <div class="content-header">
-                <h2>Usage History</h2>
+                <h2>⏱️ USAGE HISTORY</h2>
             </div>
             <div class="history-list" id="historyList">
                 <!-- History will be loaded here -->
@@ -94,11 +128,11 @@
         <!-- Settings Tab -->
         <div id="settings" class="tab-content">
             <div class="content-header">
-                <h2>Settings</h2>
+                <h2>🛠️ SETTINGS</h2>
             </div>
             <div class="settings-section">
                 <div class="setting-item">
-                    <label class="setting-label">Theme</label>
+                    <label class="setting-label">🎨 THEME</label>
                     <select class="setting-select" id="themeSelect">
                         <option value="auto">Auto</option>
                         <option value="light">Light</option>
@@ -106,7 +140,7 @@
                     </select>
                 </div>
                 <div class="setting-item">
-                    <label class="setting-label">Auto-refresh</label>
+                    <label class="setting-label">🔄 AUTO-REFRESH</label>
                     <input type="checkbox" class="setting-checkbox" id="autoRefresh" checked>
                 </div>
             </div>
@@ -117,43 +151,43 @@
     <div id="profileModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3 id="modalTitle">Create Profile</h3>
+                <h3 id="modalTitle">📝 CREATE PROFILE</h3>
                 <button class="modal-close" id="modalClose">&times;</button>
             </div>
             <form id="profileForm" class="modal-body">
                 <div class="form-group">
-                    <label class="form-label">Profile Name *</label>
+                    <label class="form-label">📛 PROFILE NAME *</label>
                     <input type="text" id="profileName" class="form-input" required>
                 </div>
                 
                 <div class="form-group">
-                    <label class="form-label">Description</label>
+                    <label class="form-label">📝 DESCRIPTION</label>
                     <textarea id="profileDescription" class="form-input" rows="2"></textarea>
                 </div>
                 
                 <div class="form-group">
-                    <label class="form-label">API Key *</label>
+                    <label class="form-label">🔑 API KEY *</label>
                     <input type="password" id="apiKey" class="form-input" required>
                     <button type="button" class="input-addon" id="toggleApiKey">👁️</button>
                 </div>
                 
                 <div class="form-group">
-                    <label class="form-label">Base URL</label>
+                    <label class="form-label">🌐 BASE URL</label>
                     <input type="url" id="baseUrl" class="form-input" value="https://api.codex.com/v1">
                 </div>
                 
                 <div class="form-group">
-                    <label class="form-label">Model</label>
+                    <label class="form-label">🤖 MODEL</label>
                     <select id="model" class="form-input">
                         <option value="gpt-5">gpt-5</option>
                     </select>
                 </div>
                 
                 <details class="form-details">
-                    <summary>Advanced Settings</summary>
+                    <summary>⚡ ADVANCED SETTINGS</summary>
                     <div class="form-row">
                         <div class="form-group">
-                            <label class="form-label">Log Level</label>
+                            <label class="form-label">📋 LOG LEVEL</label>
                             <select id="logLevel" class="form-input">
                                 <option value="info">Info</option>
                                 <option value="debug">Debug</option>
@@ -165,10 +199,10 @@
                 </details>
             </form>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                <button type="button" class="btn btn-secondary" id="cancelBtn">CANCEL</button>
                 <button type="button" class="btn btn-primary" id="saveBtn">
                     <span class="btn-spinner" style="display: none;">⏳</span>
-                    <span class="btn-text">Save Profile</span>
+                    <span class="btn-text">SAVE PROFILE</span>
                 </button>
             </div>
         </div>
@@ -178,14 +212,14 @@
     <div id="confirmModal" class="modal">
         <div class="modal-content modal-small">
             <div class="modal-header">
-                <h3 id="confirmTitle">Confirm Action</h3>
+                <h3 id="confirmTitle">⚠️ CONFIRM ACTION</h3>
             </div>
             <div class="modal-body">
                 <p id="confirmMessage">Are you sure?</p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="confirmCancel">Cancel</button>
-                <button type="button" class="btn btn-danger" id="confirmOk">Confirm</button>
+                <button type="button" class="btn btn-secondary" id="confirmCancel">CANCEL</button>
+                <button type="button" class="btn btn-danger" id="confirmOk">CONFIRM</button>
             </div>
         </div>
     </div>
