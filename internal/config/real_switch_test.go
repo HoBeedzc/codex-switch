@@ -48,13 +48,6 @@ func TestNewConfigurationApplier(t *testing.T) {
 	if configApplier.codexDir == "" {
 		t.Error("codexDir not set")
 	}
-
-	if configApplier.vsCodeDir == "" {
-		t.Error("vsCodeDir not set")
-	}
-
-	// Note: configBackupDir field was removed from ConfigurationApplier
-	// Backup functionality is handled by the Manager instead
 }
 
 func TestConvertToExtendedConfig(t *testing.T) {
@@ -86,7 +79,7 @@ func TestConvertToExtendedConfig(t *testing.T) {
 		t.Fatalf("NewConfigurationApplier() failed: %v", err)
 	}
 
-	// Create test profile with codex and vscode config
+	// Create test profile with codex config
 	profile := &Profile{
 		Name:        "test-profile",
 		Description: "Test Profile",
@@ -104,13 +97,6 @@ func TestConvertToExtendedConfig(t *testing.T) {
 					"wire_api":               "openai_compatible",
 					"env_key":                "OPENAI_API_KEY",
 					"base_url":               "https://api.test.com/v1",
-				},
-				"vscode_config": map[string]interface{}{
-					"chatgpt.apiBase": "https://api.test.com/v1",
-					"chatgpt.config": map[string]interface{}{
-						"model":       "gpt-4",
-						"temperature": 0.7,
-					},
 				},
 			},
 		},
@@ -136,18 +122,6 @@ func TestConvertToExtendedConfig(t *testing.T) {
 		}
 		if extendedConfig.CodexConfig.Model != "gpt-4" {
 			t.Errorf("Expected Model gpt-4, got %s", extendedConfig.CodexConfig.Model)
-		}
-	}
-
-	// Verify vscode config
-	if extendedConfig.VSCodeConfig == nil {
-		t.Error("VSCodeConfig is nil")
-	} else {
-		if extendedConfig.VSCodeConfig.APIBase != "https://api.test.com/v1" {
-			t.Errorf("Expected APIBase https://api.test.com/v1, got %s", extendedConfig.VSCodeConfig.APIBase)
-		}
-		if extendedConfig.VSCodeConfig.Config == nil {
-			t.Error("VSCode Config is nil")
 		}
 	}
 }
@@ -296,8 +270,8 @@ func TestConfigurationApplier_ApplyProfile(t *testing.T) {
 		t.Fatalf("Failed to save test profile: %v", err)
 	}
 
-	// Test applying profile (skipVSCode = true for testing)
-	err = ca.ApplyProfile(testProfile.Name, true)
+	// Test applying profile
+	err = ca.ApplyProfile(testProfile.Name)
 	if err != nil {
 		t.Fatalf("Failed to apply profile: %v", err)
 	}
@@ -313,5 +287,3 @@ func TestConfigurationApplier_ApplyProfile(t *testing.T) {
 		t.Error("config.toml was not created")
 	}
 }
-
-// Backup functionality tests removed - backup methods moved to Manager

@@ -16,7 +16,6 @@
 - 📊 历史与状态：记录变更历史、使用记录和当前状态
 - 🌍 跨平台：支持 macOS、Linux、Windows
 - ⚡ 实际变更：直接应用到 `~/.codex/` 配置文件
-- 🎨 VSCode 集成：切换配置时自动同步 VSCode 设置
 
 ## 📦 安装
 
@@ -148,19 +147,27 @@ codex-switch use work-env
 # 交互式从可用配置中选择
 codex-switch use
 
-# 强制交互（显示并默认选中“当前配置”）
+# 强制交互（显示并默认选中"当前配置"）
 codex-switch use -i
 
-# 跳过 VSCode 设置更新
-codex-switch use my-profile --skip-vscode
+# 使用空模式（清除所有配置以便 OAuth 登录）
+codex-switch use --empty
+
+# 空模式并启动 Codex
+codex-switch use -e -l
 ```
 
 切换将会：
 - 更新 `~/.codex/auth.json`（API 凭证）
 - 更新 `~/.codex/config.toml`（模型与参数）
- - 同步 VSCode 设置（除非使用 `--skip-vscode`）
- - 更新当前激活配置状态
- - 在交互模式（`-i` 或无参）下，选择器会标注并默认选中“当前配置”
+
+**空模式功能：**
+- `--empty` 或 `-e`：清除所有 Codex 配置
+- 删除 `~/.codex/auth.json` 和 `~/.codex/config.toml` 文件
+- 允许在 Codex CLI 中使用 OpenAI OAuth 登录
+- 在交互模式中可选择"Empty Mode"选项
+- 更新当前激活配置状态
+- 在交互模式（`-i` 或无参）下，选择器会标注并默认选中"当前配置"
 
 #### `codex-switch list`
 列出所有配置，支持详细信息。
@@ -438,14 +445,11 @@ config:
 ### 插件配置
 
 ```yaml
-  # 插件配置
+  # 插件配置可以存储自定义集成配置
   plugin_configuration:
-    vscode_config:
-      chatgpt.apiBase: "https://api.openai.com/v1"
-      chatgpt.config:
-        preferred_auth_method: "apikey"
-        model: "gpt-4"
-        temperature: 0.8
+    custom_plugin:
+      setting1: "value1"
+      setting2: "value2"
 ```
 
 ### 内置模板
@@ -582,20 +586,6 @@ config:
 使用自定义模板：
 ```bash
 codex-switch new my-profile --template default
-```
-
-### VSCode 集成
-
-切换配置时会自动管理 VSCode 设置：
-
-- 更新 `chatgpt.apiBase`
-- 设定 `chatgpt.config`（模型与偏好）
-- 选择合适的认证方式
-- 兼容工作区级设置
-
-禁用 VSCode 集成：
-```bash
-codex-switch use my-profile --skip-vscode
 ```
 
 ### 环境变量

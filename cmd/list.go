@@ -52,7 +52,10 @@ func showCurrentProfile(manager *config.Manager, verbose bool) error {
 	}
 
 	if currentProfileName == "" {
-		fmt.Println("No profile is currently active")
+		yellow := color.New(color.FgYellow).SprintFunc()
+		fmt.Printf("Current mode: %s\n", yellow("Empty Mode"))
+		fmt.Println("OAuth login is enabled - no profile configurations are active")
+		fmt.Println("Use 'codex-switch use <profile>' to switch to a profile")
 		return nil
 	}
 
@@ -77,6 +80,14 @@ func showAllProfiles(manager *config.Manager, verbose bool) error {
 	}
 
 	currentProfileName, _ := manager.GetCurrentProfileName()
+
+	// Check if we're in empty mode
+	isEmptyMode := currentProfileName == ""
+
+	if isEmptyMode {
+		yellow := color.New(color.FgYellow).SprintFunc()
+		fmt.Printf("Current mode: %s (OAuth login enabled)\n\n", yellow("Empty Mode"))
+	}
 
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
 	defer w.Flush()

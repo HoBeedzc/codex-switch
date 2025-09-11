@@ -15,9 +15,13 @@ import (
 )
 
 var (
-	skipVSCode     bool
 	useInteractive bool
 	launch         bool
+	emptyMode      bool
+	forceEmpty     bool
+	
+	// Pre-compiled regex pattern for better performance
+	codexVersionPattern = regexp.MustCompile(`codex\s+(version\s+|v)?\d+\.\d+`)
 )
 
 var useCmd = &cobra.Command{
@@ -27,19 +31,22 @@ var useCmd = &cobra.Command{
 	Long: `Switch to the specified Codex configuration profile and apply real configuration changes.
 
 Options:
+  -e, --empty        Use empty mode (clear all configurations for OAuth login)
+  -f, --force        Skip confirmation prompts (use with caution)
   -l, --launch       Launch Codex CLI after switching profile
   -i, --interactive  Interactive selection mode  
-  --skip-vscode      Skip VSCode settings update
 
-If no profile name is provided, interactive selection is used.`,
+If no profile name is provided, interactive selection is used.
+Empty mode clears all existing Codex configurations to allow OAuth login.`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runUse,
 }
 
 func init() {
-	useCmd.Flags().BoolVarP(&skipVSCode, "skip-vscode", "", false, "Skip VSCode settings update")
 	useCmd.Flags().BoolVarP(&useInteractive, "interactive", "i", false, "Interactive selection mode")
 	useCmd.Flags().BoolVarP(&launch, "launch", "l", false, "Launch Codex CLI after switching profile")
+	useCmd.Flags().BoolVarP(&emptyMode, "empty", "e", false, "Use empty mode (clear all configurations for OAuth login)")
+	useCmd.Flags().BoolVarP(&forceEmpty, "force", "f", false, "Skip confirmation prompts")
 
 	rootCmd.AddCommand(useCmd)
 }
@@ -77,21 +84,15 @@ func isCodexCLI(execPath string) bool {
 	}
 
 	outputStr := strings.ToLower(string(output))
-	
+
 	// Look for specific codex-cli patterns
 	if strings.Contains(outputStr, "codex-cli") {
 		return true
 	}
-	
-	// More restrictive pattern: "codex" followed by version-like pattern
+
+	// Use pre-compiled regex pattern for better performance
 	// This matches patterns like "codex version 1.2.3" or "codex v1.2.3"
-	codexPattern := `codex\s+(version\s+|v)?\d+\.\d+`
-	matched, err := regexp.MatchString(codexPattern, outputStr)
-	if err != nil {
-		return false
-	}
-	
-	return matched
+	return codexVersionPattern.MatchString(outputStr)
 }
 
 // launchCodexCLI launches the codex CLI with the specified profile
@@ -145,8 +146,11 @@ func runUse(cmd *cobra.Command, args []string) error {
 
 	var profileName string
 
-	// If interactive flag is set or no args provided, go interactive
-	if useInteractive || len(args) == 0 {
+	// If empty mode flag is set, use empty mode directly
+	if emptyMode {
+		profileName = "__EMPTY_MODE__"
+	} else if useInteractive || len(args) == 0 {
+		// If interactive flag is set or no args provided, go interactive
 		profileName, err = selectProfileInteractive(manager, "switch to")
 		if err != nil {
 			return fmt.Errorf("failed to select profile: %w", err)
@@ -158,12 +162,28 @@ func runUse(cmd *cobra.Command, args []string) error {
 		profileName = args[0]
 	}
 
-	// Check if profile exists
+	// Handle empty mode
+	if profileName == "__EMPTY_MODE__" {
+		if err := runEmptyMode(manager); err != nil {
+			return err
+		}
+
+		ui.Success("Empty mode activated - all Codex configurations cleared")
+		ui.Info("You can now use OpenAI OAuth login in Codex CLI.")
+
+		// Launch codex if requested
+		if launch {
+			if err := launchCodexCLI("empty mode"); err != nil {
+				ui.Warning(fmt.Sprintf("Failed to launch Codex: %s. Launch manually with: codex", err.Error()))
+			}
+		}
+		return nil
+	}
+
 	if !manager.ProfileExists(profileName) {
 		return fmt.Errorf("profile '%s' does not exist", profileName)
 	}
 
-	// Check if it's already the current profile
 	currentProfile, _ := manager.GetCurrentProfileName()
 	if currentProfile == profileName {
 		ui.Success(fmt.Sprintf("Profile '%s' is already active", profileName))
@@ -194,17 +214,47 @@ func runUse(cmd *cobra.Command, args []string) error {
 	}
 
 	ui.Success(fmt.Sprintf("Successfully switched to profile '%s'", profileName))
-	if !skipVSCode {
-		ui.Info("Configuration files updated. Restart VSCode for changes to take effect.")
-	} else {
-		ui.Info("Configuration files updated.")
-	}
+	ui.Info("Configuration files updated.")
 
 	// Launch codex if requested
 	if launch {
 		if err := launchCodexCLI(profileName); err != nil {
 			ui.Warning(fmt.Sprintf("Failed to launch Codex: %s. Launch manually with: codex", err.Error()))
 		}
+	}
+
+	return nil
+}
+
+func runEmptyMode(manager *config.Manager) error {
+	// Ask for confirmation before clearing configurations (unless force flag is used)
+	if !forceEmpty {
+		confirmed, err := ui.PromptForConfirmation(
+			"This will clear all Codex configurations. Continue?",
+			false, // default to NO for safety
+		)
+		if err != nil {
+			return fmt.Errorf("confirmation prompt failed: %w", err)
+		}
+		if !confirmed {
+			return fmt.Errorf("operation cancelled by user")
+		}
+	}
+
+	// Create configuration applier
+	configApplier, err := config.NewConfigurationApplier(manager)
+	if err != nil {
+		return fmt.Errorf("failed to create configuration applier: %w", err)
+	}
+
+	// Clear Codex configurations
+	if err := configApplier.ClearCodexConfig(); err != nil {
+		return fmt.Errorf("failed to clear codex configurations: %w", err)
+	}
+
+	// Clear current profile state
+	if err := manager.ClearCurrentProfile(); err != nil {
+		return fmt.Errorf("failed to clear current profile state: %w", err)
 	}
 
 	return nil
@@ -217,23 +267,7 @@ func runRealSwitch(manager *config.Manager, profile *config.Profile) error {
 		return fmt.Errorf("failed to create configuration applier: %w", err)
 	}
 
-	// Validate VSCode installation if not skipping
-	if !skipVSCode {
-		vscodeManager, err := config.NewVSCodeManager()
-		if err != nil {
-			ui.Warning(err.Error())
-			ui.Info("Continuing without VSCode integration...")
-			skipVSCode = true
-		} else {
-			if err := vscodeManager.ValidateVSCodeInstallation(); err != nil {
-				ui.Warning(err.Error())
-				ui.Info("Continuing without VSCode integration...")
-				skipVSCode = true
-			}
-		}
-	}
-
-	if err := configApplier.ApplyProfile(profile.Name, skipVSCode); err != nil {
+	if err := configApplier.ApplyProfile(profile.Name); err != nil {
 		return fmt.Errorf("failed to apply configuration changes: %w", err)
 	}
 

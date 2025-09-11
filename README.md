@@ -19,7 +19,6 @@ A powerful CLI tool for managing multiple Codex configuration profiles and seaml
 - 📊 **History & State Tracking**: Keep track of profile changes, usage history, and current state
 - 🌍 **Cross-Platform**: Works seamlessly on macOS, Linux, and Windows
 - ⚡ **Real Configuration Changes**: Applies actual changes to `~/.codex/` configuration files
-- 🎨 **VSCode Integration**: Automatic VSCode settings synchronization with profile switching
 
 ## 📦 Installation
 
@@ -154,14 +153,22 @@ codex-switch use
 # Force interactive mode and show current profile
 codex-switch use -i
 
-# Skip VSCode settings update
-codex-switch use my-profile --skip-vscode
+# Use empty mode (clear all configurations for OAuth login)
+codex-switch use --empty
+
+# Empty mode with launch
+codex-switch use -e -l
 ```
 
 **What happens when switching:**
 - Updates `~/.codex/auth.json` with API credentials
 - Updates `~/.codex/config.toml` with model settings
-- Synchronizes VSCode settings (unless `--skip-vscode` is used)
+
+**Empty Mode:**
+- `--empty` or `-e`: Clears all Codex configurations
+- Removes `~/.codex/auth.json` and `~/.codex/config.toml`
+- Allows using OpenAI OAuth login in Codex CLI
+- Available in interactive mode as "Empty Mode" option
 - Updates current profile state
 \- In interactive mode (`-i` or no profile arg), the selector shows the currently active profile and defaults the cursor to it
 
@@ -455,14 +462,11 @@ config:
 
 ```yaml
   
-  # Plugin Configuration
+  # Plugin Configuration can store custom configurations for integrations
   plugin_configuration:
-    vscode_config:
-      chatgpt.apiBase: "https://api.openai.com/v1"
-      chatgpt.config:
-        preferred_auth_method: "apikey"
-        model: "gpt-4"
-        temperature: 0.8
+    custom_plugin:
+      setting1: "value1"
+      setting2: "value2"
 ```
 
 ### Built-in Templates
@@ -601,20 +605,6 @@ Use custom template:
 codex-switch new my-profile --template default
 ```
 
-### VSCode Integration
-
-Codex Switch automatically manages VSCode settings when switching profiles:
-
-- Updates `chatgpt.apiBase` setting
-- Configures `chatgpt.config` with model and preferences
-- Handles authentication method selection
-- Maintains workspace-specific settings
-
-Disable VSCode integration:
-```bash
-codex-switch use my-profile --skip-vscode
-```
-
 ### Environment Variables
 
 Set default values using environment variables:
@@ -685,18 +675,7 @@ codex-switch web --debug
 codex-switch web --host 0.0.0.0 --port 13500
 ```
 
-#### 4. VSCode Integration Issues
-```bash
-# Skip VSCode integration temporarily
-codex-switch use my-profile --skip-vscode
-
-# Check VSCode settings manually
-code ~/.vscode/settings.json
-
-# Restart VSCode after profile switch
-```
-
-#### 5. Permission Errors
+#### 4. Permission Errors
 ```bash
 # Check directory permissions
 ls -la ~/.codex-switch/
@@ -709,7 +688,7 @@ chmod 644 ~/.codex-switch/*.yaml
 codex-switch init --force
 ```
 
-#### 6. Configuration Corruption
+#### 5. Configuration Corruption
 ```bash
 # List all available profiles
 codex-switch list --verbose

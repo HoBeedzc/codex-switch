@@ -85,7 +85,7 @@ func (s *Server) setupRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/", s.handleStatic)
 	mux.HandleFunc("/static/", s.handleStatic)
 
-	// API endpoints  
+	// API endpoints
 	mux.HandleFunc("/api/csrf-token", s.handleCSRFToken)
 	mux.HandleFunc("/api/profiles", s.handleProfiles)
 	mux.HandleFunc("/api/profiles/", s.handleProfilesWithName)
@@ -101,7 +101,7 @@ func (s *Server) corsMiddleware(next http.Handler) http.Handler {
 		// Restrict CORS to localhost with the expected port
 		allowedOrigin := fmt.Sprintf("http://127.0.0.1:%s", s.allowedPort)
 		origin := r.Header.Get("Origin")
-		
+
 		// Allow requests from the expected localhost origin or no origin (direct access)
 		if origin == "" || origin == allowedOrigin {
 			if origin != "" {

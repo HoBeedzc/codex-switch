@@ -183,6 +183,26 @@ func (m *Manager) SetCurrentProfile(name string) error {
 	return nil
 }
 
+// ClearCurrentProfile clears the current profile state (for empty mode)
+func (m *Manager) ClearCurrentProfile() error {
+	state, err := m.loadState()
+	if err != nil {
+		state = State{Version: "1.0.0"}
+	}
+
+	state.CurrentProfile = ""
+	state.LastUpdated = time.Now()
+
+	if err := m.saveState(state); err != nil {
+		return fmt.Errorf("failed to clear current profile: %w", err)
+	}
+
+	// Add to history
+	m.addHistoryEntry("", "clear", "Cleared current profile (empty mode)")
+
+	return nil
+}
+
 func (m *Manager) ListProfiles() ([]Profile, error) {
 	files, err := os.ReadDir(m.profilesDir)
 	if err != nil {

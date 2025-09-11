@@ -22,17 +22,11 @@ type CodexConfig struct {
 	DisableResponseStorage bool   `yaml:"disable_response_storage,omitempty" toml:"disable_response_storage,omitempty"`
 }
 
-// VSCodeConfig represents VSCode-specific settings
-type VSCodeConfig struct {
-	APIBase string                 `json:"chatgpt.apiBase,omitempty"`
-	Config  map[string]interface{} `json:"chatgpt.config,omitempty"`
-}
 
 // ExtendedConfig extends the base config with real switching capabilities
 type ExtendedConfig struct {
-	Config       `yaml:",inline"`
-	CodexConfig  *CodexConfig  `yaml:"codex_config,omitempty"`
-	VSCodeConfig *VSCodeConfig `yaml:"vscode_config,omitempty"`
+	Config      `yaml:",inline"`
+	CodexConfig *CodexConfig `yaml:"codex_config,omitempty"`
 }
 
 // CodexAuthJSON represents the structure of ~/.codex/auth.json
@@ -59,9 +53,8 @@ type CodexProvider struct {
 
 // ConfigurationApplier handles applying configuration profiles to external systems
 type ConfigurationApplier struct {
-	manager   *Manager
-	codexDir  string
-	vsCodeDir string
+	manager  *Manager
+	codexDir string
 }
 
 // NewConfigurationApplier creates a new configuration applier
@@ -72,24 +65,17 @@ func NewConfigurationApplier(manager *Manager) (*ConfigurationApplier, error) {
 	}
 
 	codexDir := filepath.Join(homeDir, ".codex")
-	
-	// Use shared VSCode path logic
-	vsCodeDir, err := getVSCodeUserDir()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get VSCode user directory: %w", err)
-	}
 
 	ca := &ConfigurationApplier{
-		manager:   manager,
-		codexDir:  codexDir,
-		vsCodeDir: vsCodeDir,
+		manager:  manager,
+		codexDir: codexDir,
 	}
 
 	return ca, nil
 }
 
 // ApplyProfile applies the specified profile's configuration to external systems
-func (ca *ConfigurationApplier) ApplyProfile(profileName string, skipVSCode bool) error {
+func (ca *ConfigurationApplier) ApplyProfile(profileName string) error {
 	// Load the profile
 	profile, err := ca.manager.LoadProfile(profileName)
 	if err != nil {
@@ -106,13 +92,6 @@ func (ca *ConfigurationApplier) ApplyProfile(profileName string, skipVSCode bool
 	if extendedConfig.CodexConfig != nil {
 		if err := ca.applyCodexConfig(extendedConfig); err != nil {
 			return fmt.Errorf("failed to apply codex config: %w", err)
-		}
-	}
-
-	// Apply VSCode configurations only if not skipped
-	if !skipVSCode && extendedConfig.VSCodeConfig != nil {
-		if err := ca.applyVSCodeConfig(extendedConfig); err != nil {
-			return fmt.Errorf("failed to apply vscode config: %w", err)
 		}
 	}
 
@@ -174,22 +153,6 @@ func (ca *ConfigurationApplier) convertToExtendedConfig(profile *Profile) (*Exte
 		}
 	}
 
-	// Extract VSCode config
-	if profile.Config.PluginConfiguration != nil {
-		if vscodeData, exists := profile.Config.PluginConfiguration["vscode_config"]; exists {
-			if vscodeMap, ok := vscodeData.(map[string]interface{}); ok {
-				vscodeConfig := &VSCodeConfig{}
-				if apiBase, ok := vscodeMap["chatgpt.apiBase"].(string); ok {
-					vscodeConfig.APIBase = apiBase
-				}
-				if config, ok := vscodeMap["chatgpt.config"].(map[string]interface{}); ok {
-					vscodeConfig.Config = config
-				}
-				extended.VSCodeConfig = vscodeConfig
-			}
-		}
-	}
-
 	return extended, nil
 }
 
@@ -246,42 +209,27 @@ func (ca *ConfigurationApplier) applyCodexConfig(config *ExtendedConfig) error {
 	return nil
 }
 
-// applyVSCodeConfig applies VSCode configuration
-func (ca *ConfigurationApplier) applyVSCodeConfig(config *ExtendedConfig) error {
-	settingsPath := filepath.Join(ca.vsCodeDir, "settings.json")
+// ClearCodexConfig removes all codex configuration files
+func (ca *ConfigurationApplier) ClearCodexConfig() error {
+	var errs []error
 
-	// Read existing settings
-	var settings map[string]interface{}
-	if data, err := os.ReadFile(settingsPath); err == nil {
-		if err := json.Unmarshal(data, &settings); err != nil {
-			settings = make(map[string]interface{})
-		}
-	} else {
-		settings = make(map[string]interface{})
+	// Remove auth.json
+	authPath := filepath.Join(ca.codexDir, "auth.json")
+	if err := os.Remove(authPath); err != nil && !os.IsNotExist(err) {
+		errs = append(errs, fmt.Errorf("failed to remove auth.json: %w", err))
 	}
 
-	// Update with new config
-	if config.VSCodeConfig.APIBase != "" {
-		settings["chatgpt.apiBase"] = config.VSCodeConfig.APIBase
-	}
-	if config.VSCodeConfig.Config != nil {
-		settings["chatgpt.config"] = config.VSCodeConfig.Config
+	// Remove config.toml
+	configPath := filepath.Join(ca.codexDir, "config.toml")
+	if err := os.Remove(configPath); err != nil && !os.IsNotExist(err) {
+		errs = append(errs, fmt.Errorf("failed to remove config.toml: %w", err))
 	}
 
-	// Write back to file
-	settingsBytes, err := json.MarshalIndent(settings, "", "  ")
-	if err != nil {
-		return fmt.Errorf("failed to marshal settings.json: %w", err)
-	}
-
-	// Ensure VSCode user directory exists
-	if err := os.MkdirAll(ca.vsCodeDir, 0755); err != nil {
-		return fmt.Errorf("failed to create VSCode directory: %w", err)
-	}
-
-	if err := os.WriteFile(settingsPath, settingsBytes, 0644); err != nil {
-		return fmt.Errorf("failed to write settings.json: %w", err)
+	// Return combined errors if any occurred
+	if len(errs) > 0 {
+		return fmt.Errorf("failed to clear some configs: %v", errs)
 	}
 
 	return nil
 }
+

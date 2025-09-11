@@ -54,6 +54,11 @@ func selectProfileInteractive(manager *config.Manager, actionType string) (strin
 		displayNames[i] = display
 	}
 
+	// Add Empty Mode option for use command
+	if actionType == "switch to" {
+		displayNames = append(displayNames, "Empty Mode (clear all configurations)")
+	}
+
 	label := "Select profile to " + actionType
 	if currentProfile != "" {
 		label = fmt.Sprintf("%s (current: %s)", label, currentProfile)
@@ -62,6 +67,11 @@ func selectProfileInteractive(manager *config.Manager, actionType string) (strin
 	selectedProfile, err := ui.PromptForSelection(label, displayNames, defaultIndex)
 	if err != nil {
 		return "", err
+	}
+
+	// Check if Empty Mode was selected
+	if selectedProfile == "Empty Mode (clear all configurations)" {
+		return "__EMPTY_MODE__", nil
 	}
 
 	// Strip the current marker if present
