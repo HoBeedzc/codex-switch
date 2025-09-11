@@ -658,18 +658,7 @@ codex-switch web --debug
 codex-switch web --host 0.0.0.0 --port 13500
 ```
 
-#### 4. VSCode 集成问题
-```bash
-# 临时跳过 VSCode 集成
-codex-switch use my-profile --skip-vscode
-
-# 手动检查 VSCode 设置
-code ~/.vscode/settings.json
-
-# 切换配置后重启 VSCode
-```
-
-#### 5. 权限错误
+#### 4. 权限错误
 ```bash
 # 检查目录权限
 ls -la ~/.codex-switch/
