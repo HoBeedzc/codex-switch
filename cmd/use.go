@@ -19,7 +19,7 @@ var (
 	launch         bool
 	emptyMode      bool
 	forceEmpty     bool
-	
+
 	// Pre-compiled regex pattern for better performance
 	codexVersionPattern = regexp.MustCompile(`codex\s+(version\s+|v)?\d+\.\d+`)
 )

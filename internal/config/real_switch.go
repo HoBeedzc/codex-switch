@@ -22,7 +22,6 @@ type CodexConfig struct {
 	DisableResponseStorage bool   `yaml:"disable_response_storage,omitempty" toml:"disable_response_storage,omitempty"`
 }
 
-
 // ExtendedConfig extends the base config with real switching capabilities
 type ExtendedConfig struct {
 	Config      `yaml:",inline"`
@@ -232,4 +231,3 @@ func (ca *ConfigurationApplier) ClearCodexConfig() error {
 
 	return nil
 }
-
