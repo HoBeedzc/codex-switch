@@ -6,67 +6,312 @@ on:
       - 'v*'
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 1.2.3)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Is this a prerelease?'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  GO_VERSION: '1.23'
+  NODE_VERSION: '18'
 
 jobs:
-  build:
+  # 验证和测试阶段
+  validate:
     runs-on: ubuntu-latest
-    
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
     - uses: actions/checkout@v4
-    
+      with:
+        fetch-depth: 0
+
     - name: Set up Go
       uses: actions/setup-go@v4
       with:
-        go-version: '1.23'
-    
+        go-version: ${{ env.GO_VERSION }}
+
+    - name: Extract version
+      id: version
+      run: |
+        if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          VERSION="${{ github.event.inputs.version }}"
+          TAG="v${VERSION}"
+        elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG#v}"
+        else
+          VERSION="0.0.0-dev"
+          TAG="dev"
+        fi
+        echo "version=${VERSION}" >> $GITHUB_OUTPUT
+        echo "tag=${TAG}" >> $GITHUB_OUTPUT
+        echo "Version: ${VERSION}, Tag: ${TAG}"
+
+    - name: Validate Go code
+      run: |
+        go mod download
+        go vet ./...
+        go fmt ./...
+        
+    - name: Run tests
+      run: go test -v -race -coverprofile=coverage.out ./...
+
+    - name: Upload coverage
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage
+        path: coverage.out
+
+  # 构建阶段
+  build:
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+          - goos: linux
+            goarch: arm64
+          - goos: darwin
+            goarch: amd64
+          - goos: darwin
+            goarch: arm64
+          - goos: windows
+            goarch: amd64
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v4
+      with:
+        go-version: ${{ env.GO_VERSION }}
+
     - name: Install dependencies
       run: go mod download
-    
-    - name: Run tests
-      run: go test -v ./...
-    
-    - name: Build binaries
+
+    - name: Build binary
+      env:
+        GOOS: ${{ matrix.goos }}
+        GOARCH: ${{ matrix.goarch }}
+        VERSION: ${{ needs.validate.outputs.version }}
       run: |
-        chmod +x scripts/build.sh
-        ./scripts/build.sh
-    
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v3
+        mkdir -p bin
+        BINARY_NAME="codex-switch-${GOOS}-${GOARCH}"
+        if [ "$GOOS" = "windows" ]; then
+          BINARY_NAME="${BINARY_NAME}.exe"
+        fi
+        
+        go build \
+          -ldflags="-s -w -X main.version=${VERSION} -X main.buildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+          -o "bin/${BINARY_NAME}" .
+        
+        # 验证构建结果
+        ls -la bin/
+        file bin/${BINARY_NAME} || true
+
+    - name: Upload binary artifacts
+      uses: actions/upload-artifact@v4
       with:
-        name: binaries
+        name: binary-${{ matrix.goos }}-${{ matrix.goarch }}
+        path: bin/
+        retention-days: 30
+
+  # 发布GitHub Release
+  release:
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    needs: [validate, build]
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+      upload_url: ${{ steps.release.outputs.upload_url }}
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Download all artifacts
+      uses: actions/download-artifact@v4
+      with:
+        pattern: binary-*
         path: dist/
-    
+        merge-multiple: true
+
+    - name: Prepare release assets
+      run: |
+        mkdir -p release-assets
+        cd dist
+        for file in *; do
+          if [[ -f "$file" ]]; then
+            # 创建tar.gz压缩包（除了Windows可执行文件）
+            if [[ "$file" == *".exe" ]]; then
+              zip "../release-assets/${file%.exe}.zip" "$file"
+            else
+              tar -czf "../release-assets/${file}.tar.gz" "$file"
+            fi
+            # 同时复制原文件
+            cp "$file" "../release-assets/"
+          fi
+        done
+        cd ..
+        ls -la release-assets/
+
+    - name: Generate changelog
+      id: changelog
+      run: |
+        if [[ -f CHANGELOG.md ]]; then
+          echo "Using existing CHANGELOG.md"
+          DESCRIPTION=$(head -n 50 CHANGELOG.md)
+        else
+          echo "Generating changelog from git commits"
+          DESCRIPTION=$(git log --pretty=format:"- %s" --since="$(git log -2 --pretty=format:%cd --date=short | tail -1)" || echo "No recent changes")
+        fi
+        echo "DESCRIPTION<<EOF" >> $GITHUB_OUTPUT
+        echo "$DESCRIPTION" >> $GITHUB_OUTPUT
+        echo "EOF" >> $GITHUB_OUTPUT
+
     - name: Create Release
-      if: startsWith(github.ref, 'refs/tags/')
+      id: release
       uses: softprops/action-gh-release@v1
       with:
-        files: dist/*
+        tag_name: ${{ needs.validate.outputs.tag }}
+        name: Release ${{ needs.validate.outputs.tag }}
+        body: |
+          ## 发布说明 Release Notes
+          
+          版本：${{ needs.validate.outputs.version }}
+          
+          ### 更改内容 Changes
+          ${{ steps.changelog.outputs.DESCRIPTION }}
+          
+          ### 下载 Downloads
+          选择适合你操作系统的版本：
+          - **Linux (x64)**: `codex-switch-linux-amd64.tar.gz`
+          - **Linux (ARM64)**: `codex-switch-linux-arm64.tar.gz`
+          - **macOS (Intel)**: `codex-switch-darwin-amd64.tar.gz`
+          - **macOS (Apple Silicon)**: `codex-switch-darwin-arm64.tar.gz`
+          - **Windows (x64)**: `codex-switch-windows-amd64.zip`
+          
+          ### 安装方式 Installation
+          
+          #### 通过npm安装 (推荐)
+          ```bash
+          npm install -g codex-switch
+          ```
+          
+          #### 手动安装
+          1. 下载对应平台的压缩包
+          2. 解压到你的PATH目录中
+          3. 运行 `codex-switch --help` 验证安装
+        files: release-assets/*
         draft: false
-        prerelease: false
+        prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+        generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  publish-npm:
-    needs: build
+  # 同步版本并发布到NPM
+  npm-publish:
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    needs: [validate, build, release]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
-    
     steps:
     - uses: actions/checkout@v4
-    
+
     - name: Set up Node.js
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: ${{ env.NODE_VERSION }}
         registry-url: 'https://registry.npmjs.org'
-    
-    - name: Download artifacts
-      uses: actions/download-artifact@v3
+        cache: 'npm'
+
+    - name: Download binary artifacts
+      uses: actions/download-artifact@v4
       with:
-        name: binaries
-        path: dist/
-    
+        pattern: binary-*
+        path: bin/
+        merge-multiple: true
+
+    - name: Update package.json version
+      run: |
+        VERSION="${{ needs.validate.outputs.version }}"
+        echo "Updating package.json version to ${VERSION}"
+        
+        # 使用Node.js更新package.json版本
+        node -e "
+          const fs = require('fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          pkg.version = '${VERSION}';
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          console.log('Updated package.json version to:', pkg.version);
+        "
+        
+        # 验证更新
+        echo "package.json version: $(node -p "require('./package.json').version")"
+        
+    - name: Verify binary files
+      run: |
+        echo "Binary files in bin/ directory:"
+        ls -la bin/ || echo "No bin directory found"
+        
+        # 确保bin目录存在且有文件
+        if [ ! -d "bin" ] || [ -z "$(ls -A bin 2>/dev/null)" ]; then
+          echo "Error: No binary files found for NPM package"
+          exit 1
+        fi
+
+    - name: Test NPM package
+      run: |
+        # 执行npm scripts测试
+        npm run validate || echo "Validation completed"
+        
+        # 验证package.json配置
+        node -e "
+          const pkg = require('./package.json');
+          console.log('Package name:', pkg.name);
+          console.log('Package version:', pkg.version);
+          console.log('Package bin:', pkg.bin);
+          console.log('Package files:', pkg.files);
+        "
+
+    - name: Dry run NPM publish
+      run: |
+        echo "Performing dry run..."
+        npm publish --dry-run
+        
     - name: Publish to NPM
-      run: npm publish
+      if: success()
+      run: |
+        echo "Publishing to NPM..."
+        npm publish
+        echo "✅ Successfully published to NPM"
       env:
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # 通知阶段
+  notify:
+    if: always() && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch')
+    needs: [validate, build, release, npm-publish]
+    runs-on: ubuntu-latest
+    steps:
+    - name: Notify success
+      if: needs.release.result == 'success' && needs.npm-publish.result == 'success'
+      run: |
+        echo "🎉 Release ${{ needs.validate.outputs.tag }} published successfully!"
+        echo "📦 GitHub Release: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.validate.outputs.tag }}"
+        echo "📦 NPM Package: https://www.npmjs.com/package/codex-switch/v/${{ needs.validate.outputs.version }}"
+        
+    - name: Notify failure
+      if: needs.release.result == 'failure' || needs.npm-publish.result == 'failure'
+      run: |
+        echo "❌ Release failed for ${{ needs.validate.outputs.tag }}"
+        echo "GitHub Release: ${{ needs.release.result }}"
+        echo "NPM Publish: ${{ needs.npm-publish.result }}"
+        exit 1

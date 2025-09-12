@@ -52,3 +52,5 @@ yarn-error.log*
 
 # Claude Code project instructions
 CLAUDE.md
+
+.windsurf/
