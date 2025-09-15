@@ -223,8 +223,15 @@ codex-switch view my-profile --config-only
 # 使用默认编辑器编辑
 codex-switch edit my-profile
 
+# 编辑当前活跃配置并立即生效
+codex-switch edit --current
+codex-switch edit -c
+
 # 指定编辑器
 codex-switch edit my-profile --editor nano
+
+# 编辑模板而非配置
+codex-switch edit --template my-template
 ```
 
 #### `codex-switch cp <source> <destination>`
@@ -436,20 +443,6 @@ config:
   top_p: 0.95
   frequency_penalty: 0.1
   presence_penalty: 0.1
-  
-  # 输出配置
-  log_level: "debug"
-  output_format: "json"
-```
-
-### 插件配置
-
-```yaml
-  # 插件配置可以存储自定义集成配置
-  plugin_configuration:
-    custom_plugin:
-      setting1: "value1"
-      setting2: "value2"
 ```
 
 ### 内置模板
@@ -612,8 +605,6 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 | `top_p` | float | 0.0-1.0 | 核采样参数 | 1.0 |
 | `frequency_penalty` | float | -2.0-2.0 | 频率惩罚 | 0.0 |
 | `presence_penalty` | float | -2.0-2.0 | 存在惩罚 | 0.0 |
-| `log_level` | string | debug/info/warn/error | 日志级别 | info |
-| `output_format` | string | json/text | 输出格式 | json |
 
 ## 🐛 故障排查
 

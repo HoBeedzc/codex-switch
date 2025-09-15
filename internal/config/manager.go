@@ -22,15 +22,11 @@ const (
 )
 
 type Config struct {
-	APIKey                 string         `yaml:"api_key,omitempty"`
-	OpenAIAPIKey           string         `yaml:"openai_api_key,omitempty"` // Deprecated: use api_key instead
-	BaseURL                string         `yaml:"base_url,omitempty"`
-	Model                  string         `yaml:"model,omitempty"`
-	LogLevel               string         `yaml:"log_level,omitempty"`
-	OutputFormat           string         `yaml:"output_format,omitempty"`
-	ModelReasoningEffort   string         `yaml:"model_reasoning_effort,omitempty"`
-	DisableResponseStorage bool           `yaml:"disable_response_storage,omitempty"`
-	PluginConfiguration    map[string]any `yaml:"plugin_configuration,omitempty"`
+	APIKey                 string `yaml:"api_key,omitempty"`
+	BaseURL                string `yaml:"base_url,omitempty"`
+	Model                  string `yaml:"model,omitempty"`
+	ModelReasoningEffort   string `yaml:"model_reasoning_effort,omitempty"`
+	DisableResponseStorage bool   `yaml:"disable_response_storage,omitempty"`
 }
 
 type Profile struct {
@@ -251,14 +247,6 @@ func (m *Manager) LoadProfile(name string) (*Profile, error) {
 		return nil, fmt.Errorf("failed to parse profile '%s': %w", name, err)
 	}
 
-	// Migrate legacy OpenAIAPIKey to APIKey for backward compatibility
-	if profile.Config.APIKey == "" && profile.Config.OpenAIAPIKey != "" {
-		fmt.Printf("Warning: Profile '%s' uses deprecated 'openai_api_key' field. Migrating to 'api_key'.\n", profile.Name)
-		profile.Config.APIKey = profile.Config.OpenAIAPIKey
-		profile.Config.OpenAIAPIKey = "" // Clear the old field
-		// Save the migrated profile
-		m.SaveProfile(&profile)
-	}
 
 	return &profile, nil
 }
@@ -519,8 +507,6 @@ func (m *Manager) GetEmptyConfig() Config {
 	return Config{
 		BaseURL:                "https://api.codex.com/v1",
 		Model:                  "gpt-5",
-		LogLevel:               "info",
-		OutputFormat:           "json",
 		ModelReasoningEffort:   "high",
 		DisableResponseStorage: true,
 	}

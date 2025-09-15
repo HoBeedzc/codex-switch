@@ -226,8 +226,15 @@ Edit profile in your default text editor.
 # Edit profile with default editor
 codex-switch edit my-profile
 
+# Edit current active profile and apply changes immediately
+codex-switch edit --current
+codex-switch edit -c
+
 # Use specific editor
 codex-switch edit my-profile --editor nano
+
+# Edit template instead of profile
+codex-switch edit --template my-template
 ```
 
 #### `codex-switch cp <source> <destination>`
@@ -452,21 +459,6 @@ config:
   top_p: 0.95
   frequency_penalty: 0.1
   presence_penalty: 0.1
-  
-  # Output Configuration
-  log_level: "debug"
-  output_format: "json"
-```
-
-### Plugin Configuration
-
-```yaml
-  
-  # Plugin Configuration can store custom configurations for integrations
-  plugin_configuration:
-    custom_plugin:
-      setting1: "value1"
-      setting2: "value2"
 ```
 
 ### Built-in Templates
@@ -629,8 +621,6 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 | `top_p` | float | 0.0-1.0 | Nucleus sampling parameter | 1.0 |
 | `frequency_penalty` | float | -2.0-2.0 | Frequency penalty | 0.0 |
 | `presence_penalty` | float | -2.0-2.0 | Presence penalty | 0.0 |
-| `log_level` | string | debug/info/warn/error | Logging verbosity level | info |
-| `output_format` | string | json/text | Response format | json |
 
 ## 🐛 Troubleshooting
 

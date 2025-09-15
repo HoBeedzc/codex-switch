@@ -57,7 +57,6 @@ const elements = {
     toggleApiKey: document.getElementById('toggleApiKey'),
     baseUrl: document.getElementById('baseUrl'),
     model: document.getElementById('model'),
-    logLevel: document.getElementById('logLevel'),
     
     // Toast container
     toasts: document.getElementById('toasts')
@@ -479,7 +478,6 @@ function resetForm() {
     // Set default values
     elements.baseUrl.value = 'https://api.codex.com/v1';
     elements.model.value = 'gpt-5';
-    elements.logLevel.value = 'info';
 }
 
 function populateForm(profile) {
@@ -495,7 +493,6 @@ function populateForm(profile) {
         'Enter new API key or leave unchanged' : 'Enter API key';
     elements.baseUrl.value = config.base_url || '';
     elements.model.value = config.model || '';
-    elements.logLevel.value = config.log_level || '';
 }
 
 async function saveProfile() {
@@ -522,8 +519,7 @@ async function saveProfile() {
             config: {
                 api_key: elements.apiKey.value,
                 base_url: elements.baseUrl.value,
-                model: elements.model.value,
-                log_level: elements.logLevel.value
+                model: elements.model.value
             }
         };
         

@@ -89,16 +89,6 @@ func TestConvertToExtendedConfig(t *testing.T) {
 			APIKey:  "test-api-key",
 			BaseURL: "https://api.test.com/v1",
 			Model:   "gpt-4",
-			PluginConfiguration: map[string]interface{}{
-				"codex_config": map[string]interface{}{
-					"model_provider":         "openai",
-					"model":                  "gpt-4",
-					"model_reasoning_effort": "medium",
-					"wire_api":               "openai_compatible",
-					"env_key":                "OPENAI_API_KEY",
-					"base_url":               "https://api.test.com/v1",
-				},
-			},
 		},
 	}
 
@@ -113,15 +103,15 @@ func TestConvertToExtendedConfig(t *testing.T) {
 		t.Errorf("Expected APIKey %s, got %s", profile.Config.APIKey, extendedConfig.Config.APIKey)
 	}
 
-	// Verify codex config
+	// Verify codex config (default values)
 	if extendedConfig.CodexConfig == nil {
 		t.Error("CodexConfig is nil")
 	} else {
-		if extendedConfig.CodexConfig.ModelProvider != "openai" {
-			t.Errorf("Expected ModelProvider openai, got %s", extendedConfig.CodexConfig.ModelProvider)
+		if extendedConfig.CodexConfig.ModelProvider != "test-profile" {
+			t.Errorf("Expected ModelProvider test-profile (profile name), got %s", extendedConfig.CodexConfig.ModelProvider)
 		}
-		if extendedConfig.CodexConfig.Model != "gpt-4" {
-			t.Errorf("Expected Model gpt-4, got %s", extendedConfig.CodexConfig.Model)
+		if extendedConfig.CodexConfig.Model != "gpt-5" {
+			t.Errorf("Expected Model gpt-5 (default), got %s", extendedConfig.CodexConfig.Model)
 		}
 	}
 }

@@ -512,11 +512,8 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 	result := map[string]interface{}{
 		"base_url":                 cfg.BaseURL,
 		"model":                    cfg.Model,
-		"log_level":                cfg.LogLevel,
-		"output_format":            cfg.OutputFormat,
 		"model_reasoning_effort":   cfg.ModelReasoningEffort,
 		"disable_response_storage": cfg.DisableResponseStorage,
-		"plugin_configuration":     cfg.PluginConfiguration,
 	}
 
 	// Sanitize API key - show only first 8 and last 4 characters
@@ -583,12 +580,6 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	if v, ok := data["model"].(string); ok {
 		cfg.Model = v
 	}
-	if v, ok := data["log_level"].(string); ok {
-		cfg.LogLevel = v
-	}
-	if v, ok := data["output_format"].(string); ok {
-		cfg.OutputFormat = v
-	}
 	if v, ok := data["model_reasoning_effort"].(string); ok {
 		cfg.ModelReasoningEffort = v
 	}
@@ -596,12 +587,6 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	// Boolean fields
 	if v, ok := data["disable_response_storage"].(bool); ok {
 		cfg.DisableResponseStorage = v
-	}
-
-	// Map fields
-
-	if v, ok := data["plugin_configuration"].(map[string]interface{}); ok {
-		cfg.PluginConfiguration = v
 	}
 
 	return cfg

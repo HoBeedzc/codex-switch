@@ -103,44 +103,8 @@ func (ca *ConfigurationApplier) convertToExtendedConfig(profile *Profile) (*Exte
 		Config: profile.Config,
 	}
 
-	// Extract codex config if present in plugin configuration
-	if profile.Config.PluginConfiguration != nil {
-		if codexData, exists := profile.Config.PluginConfiguration["codex_config"]; exists {
-			if codexMap, ok := codexData.(map[string]interface{}); ok {
-				codexConfig := &CodexConfig{}
-				// Convert map to struct
-				if val, ok := codexMap["config_name"].(string); ok {
-					codexConfig.ConfigName = val
-				}
-				if val, ok := codexMap["model_provider"].(string); ok {
-					codexConfig.ModelProvider = val
-				}
-				if val, ok := codexMap["model"].(string); ok {
-					codexConfig.Model = val
-				}
-				if val, ok := codexMap["model_reasoning_effort"].(string); ok {
-					codexConfig.ModelReasoningEffort = val
-				}
-				if val, ok := codexMap["wire_api"].(string); ok {
-					codexConfig.WireAPI = val
-				}
-				if val, ok := codexMap["env_key"].(string); ok {
-					codexConfig.EnvKey = val
-				}
-				if val, ok := codexMap["base_url"].(string); ok {
-					codexConfig.BaseURL = val
-				}
-				if val, ok := codexMap["disable_response_storage"].(bool); ok {
-					codexConfig.DisableResponseStorage = val
-				}
-				extended.CodexConfig = codexConfig
-			}
-		}
-	}
-
-	// Fallback: Create default codex config from basic profile data if none exists
-	if extended.CodexConfig == nil {
-		extended.CodexConfig = &CodexConfig{
+	// Create default codex config from basic profile data
+	extended.CodexConfig = &CodexConfig{
 			ConfigName:             profile.Name,     // Use profile name as config_name
 			ModelProvider:          profile.Name,     // Use profile name as model_provider
 			Model:                  "gpt-5",          // Default model
@@ -150,7 +114,6 @@ func (ca *ConfigurationApplier) convertToExtendedConfig(profile *Profile) (*Exte
 			BaseURL:                profile.Config.BaseURL,
 			DisableResponseStorage: true, // Set disable_response_storage to true
 		}
-	}
 
 	return extended, nil
 }

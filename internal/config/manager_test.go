@@ -214,14 +214,6 @@ func TestEmptyConfig(t *testing.T) {
 		t.Error("Expected default Model to be set")
 	}
 
-	if config.LogLevel == "" {
-		t.Error("Expected default LogLevel to be set")
-	}
-
-	if config.OutputFormat == "" {
-		t.Error("Expected default OutputFormat to be set")
-	}
-
 	// Check that optional values are NOT set (empty config template)
 	if config.APIKey != "" {
 		t.Error("Expected APIKey to be empty in template config")

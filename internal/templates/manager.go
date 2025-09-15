@@ -23,8 +23,6 @@ var builtinTemplates = map[string]Template{
 		Config: config.Config{
 			BaseURL:                "https://api.openai.com/v1",
 			Model:                  "gpt-5",
-			LogLevel:               "info",
-			OutputFormat:           "json",
 			ModelReasoningEffort:   "high",
 			DisableResponseStorage: true,
 		},

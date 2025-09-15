@@ -20,8 +20,14 @@ Use -t/--template to edit templates:
 - If template exists: edit the existing template
 - If template doesn't exist: create new template based on 'default' template, then edit
 
+Use -c/--current to edit the currently active profile:
+- Edit the currently active profile configuration
+- Automatically apply changes and make them effective immediately
+- No need to run 'use' command after editing
+
 Examples:
   codex-switch edit myprofile        # Edit profile 'myprofile'
+  codex-switch edit -c               # Edit current active profile and apply changes immediately
   codex-switch edit -t mytemplate    # Edit template 'mytemplate' (create if not exists)
   codex-switch edit -t default       # Edit the built-in default template (creates custom copy)
 
@@ -35,6 +41,7 @@ func init() {
 
 	editCmd.Flags().StringP("editor", "e", "", "Editor to use (overrides $EDITOR)")
 	editCmd.Flags().BoolP("template", "t", false, "Edit template instead of profile")
+	editCmd.Flags().BoolP("current", "c", false, "Edit current active profile and apply changes immediately")
 }
 
 func runEdit(cmd *cobra.Command, args []string) error {
@@ -47,11 +54,23 @@ func runEdit(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to initialize config directory: %w", err)
 	}
 
-	// Check if we're editing a template
+	// Check flags
 	isTemplate, _ := cmd.Flags().GetBool("template")
+	isCurrent, _ := cmd.Flags().GetBool("current")
+
+	// Validate flag combinations
+	if isTemplate && isCurrent {
+		return fmt.Errorf("cannot use --template and --current flags together")
+	}
+
+	if isCurrent && len(args) > 0 {
+		return fmt.Errorf("cannot specify profile name when using --current flag")
+	}
 
 	if isTemplate {
 		return runEditTemplate(cmd, args, manager)
+	} else if isCurrent {
+		return runEditCurrentProfile(cmd, manager)
 	} else {
 		return runEditProfile(cmd, args, manager)
 	}
@@ -116,6 +135,64 @@ func runEditProfile(cmd *cobra.Command, args []string, manager *config.Manager) 
 	} else {
 		fmt.Printf("Profile '%s' updated successfully!\n", profileName)
 	}
+
+	return nil
+}
+
+func runEditCurrentProfile(cmd *cobra.Command, manager *config.Manager) error {
+	// Get current profile name
+	currentProfileName, err := manager.GetCurrentProfileName()
+	if err != nil {
+		return fmt.Errorf("failed to get current profile: %w", err)
+	}
+
+	if currentProfileName == "" {
+		return fmt.Errorf("no profile is currently active. Use 'codex-switch use <profile>' to switch to a profile first")
+	}
+
+	// Check if profile exists
+	if !manager.ProfileExists(currentProfileName) {
+		return fmt.Errorf("current profile '%s' does not exist", currentProfileName)
+	}
+
+	// Get profile file path
+	profilePath := fmt.Sprintf("%s/%s.yaml", manager.GetProfilesDir(), currentProfileName)
+
+	ui.Info(fmt.Sprintf("Editing current profile '%s'...", currentProfileName))
+
+	// Edit the file
+	if err := editFile(cmd, profilePath); err != nil {
+		return err
+	}
+
+	// Validate the edited profile
+	_, err = manager.LoadProfile(currentProfileName)
+	if err != nil {
+		fmt.Printf("Warning: Profile validation failed: %v\n", err)
+
+		retry, err := ui.PromptForConfirmation("Do you want to edit again?", true)
+		if err != nil {
+			return err
+		}
+
+		if retry {
+			return runEditCurrentProfile(cmd, manager)
+		}
+		return nil
+	}
+
+	// Apply the configuration changes immediately
+	configApplier, err := config.NewConfigurationApplier(manager)
+	if err != nil {
+		return fmt.Errorf("failed to create configuration applier: %w", err)
+	}
+
+	if err := configApplier.ApplyProfile(currentProfileName); err != nil {
+		return fmt.Errorf("failed to apply configuration changes: %w", err)
+	}
+
+	ui.Success(fmt.Sprintf("Profile '%s' updated and applied successfully!", currentProfileName))
+	ui.Info("Configuration changes are now effective.")
 
 	return nil
 }
