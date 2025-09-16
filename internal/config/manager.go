@@ -39,9 +39,10 @@ type Profile struct {
 }
 
 type State struct {
-	CurrentProfile string    `yaml:"current_profile,omitempty"`
-	LastUpdated    time.Time `yaml:"last_updated"`
-	Version        string    `yaml:"version"`
+	CurrentProfile  string    `yaml:"current_profile,omitempty"`
+	PreviousProfile string    `yaml:"previous_profile,omitempty"`
+	LastUpdated     time.Time `yaml:"last_updated"`
+	Version         string    `yaml:"version"`
 }
 
 type HistoryEntry struct {
@@ -155,6 +156,15 @@ func (m *Manager) GetCurrentProfileName() (string, error) {
 	return state.CurrentProfile, nil
 }
 
+func (m *Manager) GetPreviousProfileName() (string, error) {
+	state, err := m.loadState()
+	if err != nil {
+		return "", err
+	}
+
+	return state.PreviousProfile, nil
+}
+
 func (m *Manager) SetCurrentProfile(name string) error {
 	// Verify the profile exists
 	if _, err := m.LoadProfile(name); err != nil {
@@ -164,6 +174,11 @@ func (m *Manager) SetCurrentProfile(name string) error {
 	state, err := m.loadState()
 	if err != nil {
 		state = State{Version: "1.0.0"}
+	}
+
+	// Save current profile as previous profile before switching
+	if state.CurrentProfile != "" && state.CurrentProfile != name {
+		state.PreviousProfile = state.CurrentProfile
 	}
 
 	state.CurrentProfile = name
@@ -184,6 +199,11 @@ func (m *Manager) ClearCurrentProfile() error {
 	state, err := m.loadState()
 	if err != nil {
 		state = State{Version: "1.0.0"}
+	}
+
+	// Save current profile as previous profile before clearing
+	if state.CurrentProfile != "" {
+		state.PreviousProfile = state.CurrentProfile
 	}
 
 	state.CurrentProfile = ""

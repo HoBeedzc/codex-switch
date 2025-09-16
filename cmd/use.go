@@ -18,8 +18,9 @@ var (
 	useInteractive bool
 	launch         bool
 	emptyMode      bool
-	forceEmpty     bool
 	refreshCurrent bool
+	restoreMode    bool
+	previousMode   bool
 
 	// Pre-compiled regex pattern for better performance
 	codexVersionPattern = regexp.MustCompile(`codex\s+(version\s+|v)?\d+\.\d+`)
@@ -33,14 +34,17 @@ var useCmd = &cobra.Command{
 
 Options:
   -e, --empty        Use empty mode (clear all configurations for OAuth login)
-  -f, --force        Skip confirmation prompts (use with caution)
   -l, --launch       Launch Codex CLI after switching profile
   -i, --interactive  Interactive selection mode
-  -r, --refresh      Refresh current active profile (re-apply current configuration)
+  -f, --refresh      Refresh current active profile (re-apply current configuration)
+  -r, --restore      Restore from empty mode to the previous profile
+  -p, --previous     Switch to the previously used profile
 
 If no profile name is provided, interactive selection is used.
 Empty mode clears all existing Codex configurations to allow OAuth login.
-Refresh mode re-applies the current active profile configuration without switching.`,
+Refresh mode re-applies the current active profile configuration without switching.
+Restore mode returns from empty mode to the profile that was active before entering empty mode.
+Previous mode switches to the profile that was used before the current one.`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runUse,
 }
@@ -49,8 +53,9 @@ func init() {
 	useCmd.Flags().BoolVarP(&useInteractive, "interactive", "i", false, "Interactive selection mode")
 	useCmd.Flags().BoolVarP(&launch, "launch", "l", false, "Launch Codex CLI after switching profile")
 	useCmd.Flags().BoolVarP(&emptyMode, "empty", "e", false, "Use empty mode (clear all configurations for OAuth login)")
-	useCmd.Flags().BoolVarP(&forceEmpty, "force", "f", false, "Skip confirmation prompts")
-	useCmd.Flags().BoolVarP(&refreshCurrent, "refresh", "r", false, "Refresh current active profile (re-apply current configuration)")
+	useCmd.Flags().BoolVarP(&refreshCurrent, "refresh", "f", false, "Refresh current active profile (re-apply current configuration)")
+	useCmd.Flags().BoolVarP(&restoreMode, "restore", "r", false, "Restore from empty mode to the previous profile")
+	useCmd.Flags().BoolVarP(&previousMode, "previous", "p", false, "Switch to the previously used profile")
 
 	rootCmd.AddCommand(useCmd)
 }
@@ -153,6 +158,16 @@ func runUse(cmd *cobra.Command, args []string) error {
 		return runRefreshCurrent(manager)
 	}
 
+	// Handle restore flag - restore from empty mode to previous profile
+	if restoreMode {
+		return runRestoreMode(manager)
+	}
+
+	// Handle previous flag - switch to the previously used profile
+	if previousMode {
+		return runPreviousMode(manager)
+	}
+
 	var profileName string
 
 	// If empty mode flag is set, use empty mode directly
@@ -236,18 +251,16 @@ func runUse(cmd *cobra.Command, args []string) error {
 }
 
 func runEmptyMode(manager *config.Manager) error {
-	// Ask for confirmation before clearing configurations (unless force flag is used)
-	if !forceEmpty {
-		confirmed, err := ui.PromptForConfirmation(
-			"This will clear all Codex configurations. Continue?",
-			false, // default to NO for safety
-		)
-		if err != nil {
-			return fmt.Errorf("confirmation prompt failed: %w", err)
-		}
-		if !confirmed {
-			return fmt.Errorf("operation cancelled by user")
-		}
+	// Ask for confirmation before clearing configurations
+	confirmed, err := ui.PromptForConfirmation(
+		"This will clear all Codex configurations. Continue?",
+		false, // default to NO for safety
+	)
+	if err != nil {
+		return fmt.Errorf("confirmation prompt failed: %w", err)
+	}
+	if !confirmed {
+		return fmt.Errorf("operation cancelled by user")
 	}
 
 	// Create configuration applier
@@ -318,6 +331,114 @@ func runRefreshCurrent(manager *config.Manager) error {
 	// Launch codex if requested
 	if launch {
 		if err := launchCodexCLI(currentProfileName); err != nil {
+			ui.Warning(fmt.Sprintf("Failed to launch Codex: %s. Launch manually with: codex", err.Error()))
+		}
+	}
+
+	return nil
+}
+
+func runRestoreMode(manager *config.Manager) error {
+	// Get the previous profile name
+	previousProfileName, err := manager.GetPreviousProfileName()
+	if err != nil {
+		return fmt.Errorf("failed to get previous profile: %w", err)
+	}
+
+	if previousProfileName == "" {
+		return fmt.Errorf("no previous profile found to restore. Use this option after entering empty mode")
+	}
+
+	// Check if the previous profile still exists
+	if !manager.ProfileExists(previousProfileName) {
+		return fmt.Errorf("previous profile '%s' no longer exists", previousProfileName)
+	}
+
+	ui.Info(fmt.Sprintf("Restoring from empty mode to profile '%s'...", previousProfileName))
+
+	// Load profile
+	profile, err := manager.LoadProfile(previousProfileName)
+	if err != nil {
+		return fmt.Errorf("failed to load profile: %w", err)
+	}
+
+	// Apply real configuration changes
+	if err := runRealSwitch(manager, profile); err != nil {
+		return err
+	}
+
+	// Switch to the profile (update state)
+	if err := manager.SetCurrentProfile(previousProfileName); err != nil {
+		return fmt.Errorf("failed to restore to profile '%s': %w", previousProfileName, err)
+	}
+
+	ui.Success(fmt.Sprintf("Successfully restored to profile '%s'", previousProfileName))
+	ui.Info("Configuration files updated.")
+
+	// Launch codex if requested
+	if launch {
+		if err := launchCodexCLI(previousProfileName); err != nil {
+			ui.Warning(fmt.Sprintf("Failed to launch Codex: %s. Launch manually with: codex", err.Error()))
+		}
+	}
+
+	return nil
+}
+
+func runPreviousMode(manager *config.Manager) error {
+	// Get the previous profile name
+	previousProfileName, err := manager.GetPreviousProfileName()
+	if err != nil {
+		return fmt.Errorf("failed to get previous profile: %w", err)
+	}
+
+	if previousProfileName == "" {
+		return fmt.Errorf("no previous profile found. This option is available after you've switched profiles at least once")
+	}
+
+	// Check if the previous profile still exists
+	if !manager.ProfileExists(previousProfileName) {
+		return fmt.Errorf("previous profile '%s' no longer exists", previousProfileName)
+	}
+
+	// Get current profile for display
+	currentProfileName, _ := manager.GetCurrentProfileName()
+	if currentProfileName == previousProfileName {
+		ui.Success(fmt.Sprintf("Profile '%s' is already active", previousProfileName))
+		
+		// Launch codex if requested, even when profile is already active
+		if launch {
+			if err := launchCodexCLI(previousProfileName); err != nil {
+				ui.Warning(fmt.Sprintf("Failed to launch Codex: %s. Launch manually with: codex", err.Error()))
+			}
+		}
+		return nil
+	}
+
+	ui.Info(fmt.Sprintf("Switching to previous profile '%s'...", previousProfileName))
+
+	// Load profile
+	profile, err := manager.LoadProfile(previousProfileName)
+	if err != nil {
+		return fmt.Errorf("failed to load profile: %w", err)
+	}
+
+	// Apply real configuration changes
+	if err := runRealSwitch(manager, profile); err != nil {
+		return err
+	}
+
+	// Switch to the profile (update state)
+	if err := manager.SetCurrentProfile(previousProfileName); err != nil {
+		return fmt.Errorf("failed to switch to profile '%s': %w", previousProfileName, err)
+	}
+
+	ui.Success(fmt.Sprintf("Successfully switched to previous profile '%s'", previousProfileName))
+	ui.Info("Configuration files updated.")
+
+	// Launch codex if requested
+	if launch {
+		if err := launchCodexCLI(previousProfileName); err != nil {
 			ui.Warning(fmt.Sprintf("Failed to launch Codex: %s. Launch manually with: codex", err.Error()))
 		}
 	}
