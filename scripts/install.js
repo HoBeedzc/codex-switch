@@ -5,11 +5,11 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-// 获取平台和架构信息
+// Get platform and architecture information
 const platform = os.platform();
 const arch = os.arch();
 
-// 平台映射
+// Platform mapping
 const platformMap = {
   'darwin': 'darwin',
   'linux': 'linux',
@@ -21,7 +21,7 @@ const archMap = {
   'arm64': 'arm64'
 };
 
-// 获取目标平台
+// Get target platform
 const targetPlatform = platformMap[platform];
 const targetArch = archMap[arch];
 
@@ -30,27 +30,27 @@ if (!targetPlatform || !targetArch) {
   process.exit(1);
 }
 
-// 构建二进制文件名
+// Build binary file name
 const binaryName = platform === 'win32' ? 'codex-switch.exe' : 'codex-switch';
 const sourceBinary = `codex-switch-${targetPlatform}-${targetArch}${platform === 'win32' ? '.exe' : ''}`;
 
-// 路径设置
+// Path settings
 const binDir = path.join(__dirname, '..', 'bin');
 const sourcePath = path.join(binDir, sourceBinary);
 const targetPath = path.join(binDir, binaryName);
 
 try {
-  // 检查源文件是否存在
+  // Check if source file exists
   if (!fs.existsSync(sourcePath)) {
     console.error(`Binary not found: ${sourcePath}`);
     console.error('This package may not support your platform.');
     process.exit(1);
   }
 
-  // 复制并重命名二进制文件
+  // Copy and rename binary file
   fs.copyFileSync(sourcePath, targetPath);
 
-  // 设置执行权限 (Unix系统)
+  // Set execution permissions (Unix systems)
   if (platform !== 'win32') {
     fs.chmodSync(targetPath, 0o755);
   }

@@ -73,7 +73,19 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 
 	// Set cache headers for static assets (except HTML)
 	if ext != ".html" {
-		w.Header().Set("Cache-Control", "public, max-age=3600") // 1 hour
+		if s.debug {
+			// In debug mode, disable caching for immediate updates
+			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+			w.Header().Set("Pragma", "no-cache")
+			w.Header().Set("Expires", "0")
+		} else {
+			w.Header().Set("Cache-Control", "public, max-age=3600") // 1 hour
+		}
+	} else {
+		// Always disable caching for HTML files
+		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
 	}
 
 	w.Write(content)

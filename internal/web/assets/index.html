@@ -179,24 +179,13 @@
                 <div class="form-group">
                     <label class="form-label">🤖 MODEL</label>
                     <select id="model" class="form-input">
-                        <option value="gpt-5">gpt-5</option>
+                        <option value="gpt-5-minimal">gpt-5-minimal — fastest responses with limited reasoning</option>
+                        <option value="gpt-5-low">gpt-5-low — balances speed with some reasoning</option>
+                        <option value="gpt-5-medium" selected>gpt-5-medium — default setting with balanced reasoning</option>
+                        <option value="gpt-5-high">gpt-5-high — maximizes reasoning depth for complex problems</option>
                     </select>
                 </div>
                 
-                <details class="form-details">
-                    <summary>⚡ ADVANCED SETTINGS</summary>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">📋 LOG LEVEL</label>
-                            <select id="logLevel" class="form-input">
-                                <option value="info">Info</option>
-                                <option value="debug">Debug</option>
-                                <option value="warn">Warning</option>
-                                <option value="error">Error</option>
-                            </select>
-                        </div>
-                    </div>
-                </details>
             </form>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" id="cancelBtn">CANCEL</button>

@@ -250,7 +250,6 @@ jobs:
           const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
           pkg.version = '${VERSION}';
           fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
-          console.log('Updated package.json version to:', pkg.version);
         "
         
         # 验证更新
@@ -275,10 +274,6 @@ jobs:
         # 验证package.json配置
         node -e "
           const pkg = require('./package.json');
-          console.log('Package name:', pkg.name);
-          console.log('Package version:', pkg.version);
-          console.log('Package bin:', pkg.bin);
-          console.log('Package files:', pkg.files);
         "
 
     - name: Dry run NPM publish

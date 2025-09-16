@@ -160,14 +160,31 @@ function formatDate(dateString) {
 }
 
 function formatTimeAgo(dateString) {
+    // Handle invalid or missing date strings
+    if (!dateString) {
+        return '--';
+    }
+    
     const now = new Date();
     const date = new Date(dateString);
+    
+    // Check if the date is valid
+    if (isNaN(date.getTime())) {
+        return 'Invalid date';
+    }
+    
     const diff = now - date;
+    
+    // Handle future dates or negative differences
+    if (diff < 0) {
+        return 'Future';
+    }
     
     const minutes = Math.floor(diff / (1000 * 60));
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     
+    if (minutes < 1) return 'Just now';
     if (minutes < 60) return `${minutes}m ago`;
     if (hours < 24) return `${hours}h ago`;
     return `${days}d ago`;
@@ -477,7 +494,7 @@ function resetForm() {
     elements.profileForm.reset();
     // Set default values
     elements.baseUrl.value = 'https://api.codex.com/v1';
-    elements.model.value = 'gpt-5';
+    elements.model.value = 'gpt-5-medium';
 }
 
 function populateForm(profile) {
