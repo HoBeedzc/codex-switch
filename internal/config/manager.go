@@ -247,7 +247,6 @@ func (m *Manager) LoadProfile(name string) (*Profile, error) {
 		return nil, fmt.Errorf("failed to parse profile '%s': %w", name, err)
 	}
 
-
 	return &profile, nil
 }
 

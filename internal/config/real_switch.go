@@ -105,15 +105,15 @@ func (ca *ConfigurationApplier) convertToExtendedConfig(profile *Profile) (*Exte
 
 	// Create default codex config from basic profile data
 	extended.CodexConfig = &CodexConfig{
-			ConfigName:             profile.Name,     // Use profile name as config_name
-			ModelProvider:          profile.Name,     // Use profile name as model_provider
-			Model:                  "gpt-5",          // Default model
-			ModelReasoningEffort:   "medium",         // Default reasoning effort
-			WireAPI:                "responses",      // Default wire API
-			EnvKey:                 "OPENAI_API_KEY", // Default env key
-			BaseURL:                profile.Config.BaseURL,
-			DisableResponseStorage: true, // Set disable_response_storage to true
-		}
+		ConfigName:             profile.Name,     // Use profile name as config_name
+		ModelProvider:          profile.Name,     // Use profile name as model_provider
+		Model:                  "gpt-5",          // Default model
+		ModelReasoningEffort:   "medium",         // Default reasoning effort
+		WireAPI:                "responses",      // Default wire API
+		EnvKey:                 "OPENAI_API_KEY", // Default env key
+		BaseURL:                profile.Config.BaseURL,
+		DisableResponseStorage: true, // Set disable_response_storage to true
+	}
 
 	return extended, nil
 }
