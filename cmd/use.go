@@ -440,7 +440,7 @@ func runPreviousMode(manager *config.Manager) error {
 	currentProfileName, _ := manager.GetCurrentProfileName()
 	if currentProfileName == previousProfileName {
 		ui.Success(fmt.Sprintf("Profile '%s' is already active", previousProfileName))
-		
+
 		// Launch codex if requested, even when profile is already active
 		if launch {
 			if err := launchCodexCLI(previousProfileName); err != nil {

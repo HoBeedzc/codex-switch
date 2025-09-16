@@ -140,7 +140,7 @@ func runEditProfile(cmd *cobra.Command, args []string, manager *config.Manager) 
 	if err == nil && currentProfileName == profileName {
 		// This is the currently active profile, apply changes immediately
 		ui.Info(fmt.Sprintf("Applying changes for active profile '%s'...", profileName))
-		
+
 		configApplier, err := config.NewConfigurationApplier(manager)
 		if err != nil {
 			return fmt.Errorf("failed to create configuration applier: %w", err)

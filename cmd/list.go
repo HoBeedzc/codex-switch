@@ -162,33 +162,33 @@ func printProfile(profile *config.Profile, isCurrent bool, verbose bool) {
 	}
 
 	fmt.Println("\nConfiguration:")
-	
+
 	// API Key (masked)
 	if profile.Config.APIKey != "" {
 		fmt.Printf("  API Key: %s\n", maskAPIKey(profile.Config.APIKey))
 	} else {
 		fmt.Printf("  API Key: %s\n", gray("(not set)"))
 	}
-	
+
 	// Base URL
 	if profile.Config.BaseURL != "" {
 		fmt.Printf("  Base URL: %s\n", profile.Config.BaseURL)
 	} else {
 		fmt.Printf("  Base URL: %s\n", gray("(not set)"))
 	}
-	
+
 	// Model
 	if profile.Config.Model != "" {
 		fmt.Printf("  Model: %s\n", profile.Config.Model)
 	} else {
 		fmt.Printf("  Model: %s\n", gray("(not set)"))
 	}
-	
+
 	// Model Reasoning Effort (only show if set)
 	if profile.Config.ModelReasoningEffort != "" {
 		fmt.Printf("  Reasoning Effort: %s\n", profile.Config.ModelReasoningEffort)
 	}
-	
+
 	// Disable Response Storage (only show if true)
 	if profile.Config.DisableResponseStorage {
 		fmt.Printf("  Disable Response Storage: %s\n", yellow("true"))
