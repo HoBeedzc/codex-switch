@@ -21,6 +21,7 @@ var (
 	refreshCurrent bool
 	restoreMode    bool
 	previousMode   bool
+	noSave         bool
 
 	// Pre-compiled regex pattern for better performance
 	codexVersionPattern = regexp.MustCompile(`codex\s+(version\s+|v)?\d+\.\d+`)
@@ -32,6 +33,10 @@ var useCmd = &cobra.Command{
 	Short:   "Switch to a profile and apply configuration changes",
 	Long: `Switch to the specified Codex configuration profile and apply real configuration changes.
 
+By default, any modifications made to ~/.codex/auth.json or ~/.codex/config.toml
+will be saved back to the current profile before switching to a new profile.
+Use --no-save to skip saving current configuration.
+
 Options:
   -e, --empty        Use empty mode (clear all configurations for OAuth login)
   -l, --launch       Launch Codex CLI after switching profile
@@ -39,6 +44,7 @@ Options:
   -f, --refresh      Refresh current active profile (re-apply current configuration)
   -r, --restore      Restore from empty mode to the previous profile
   -p, --previous     Switch to the previously used profile
+  --no-save          Do not save current configuration before switching
 
 If no profile name is provided, interactive selection is used.
 Empty mode clears all existing Codex configurations to allow OAuth login.
@@ -56,6 +62,7 @@ func init() {
 	useCmd.Flags().BoolVarP(&refreshCurrent, "refresh", "f", false, "Refresh current active profile (re-apply current configuration)")
 	useCmd.Flags().BoolVarP(&restoreMode, "restore", "r", false, "Restore from empty mode to the previous profile")
 	useCmd.Flags().BoolVarP(&previousMode, "previous", "p", false, "Switch to the previously used profile")
+	useCmd.Flags().BoolVar(&noSave, "no-save", false, "Do not save current configuration before switching")
 
 	rootCmd.AddCommand(useCmd)
 }
@@ -269,6 +276,20 @@ func runEmptyMode(manager *config.Manager) error {
 		return fmt.Errorf("failed to create configuration applier: %w", err)
 	}
 
+	// Save current configuration before entering empty mode (unless --no-save is specified)
+	if !noSave {
+		currentProfileName, _ := manager.GetCurrentProfileName()
+		if currentProfileName != "" {
+			// Save current config to the current profile
+			if err := configApplier.SaveCurrentConfigToProfile(currentProfileName); err != nil {
+				// Log warning but don't fail the operation
+				ui.Warning(fmt.Sprintf("Could not save current configuration: %s", err.Error()))
+			} else {
+				ui.Info(fmt.Sprintf("Current configuration saved to profile '%s'", currentProfileName))
+			}
+		}
+	}
+
 	// Clear Codex configurations
 	if err := configApplier.ClearCodexConfig(); err != nil {
 		return fmt.Errorf("failed to clear codex configurations: %w", err)
@@ -287,6 +308,20 @@ func runRealSwitch(manager *config.Manager, profile *config.Profile) error {
 	configApplier, err := config.NewConfigurationApplier(manager)
 	if err != nil {
 		return fmt.Errorf("failed to create configuration applier: %w", err)
+	}
+
+	// Save current configuration before switching (unless --no-save is specified)
+	if !noSave {
+		currentProfileName, _ := manager.GetCurrentProfileName()
+		if currentProfileName != "" && currentProfileName != profile.Name {
+			// Save current config to the current profile
+			if err := configApplier.SaveCurrentConfigToProfile(currentProfileName); err != nil {
+				// Log warning but don't fail the switch
+				ui.Warning(fmt.Sprintf("Could not save current configuration: %s", err.Error()))
+			} else {
+				ui.Info(fmt.Sprintf("Current configuration saved to profile '%s'", currentProfileName))
+			}
+		}
 	}
 
 	if err := configApplier.ApplyProfile(profile.Name); err != nil {

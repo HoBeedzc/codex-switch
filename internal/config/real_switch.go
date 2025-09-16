@@ -171,6 +171,99 @@ func (ca *ConfigurationApplier) applyCodexConfig(config *ExtendedConfig) error {
 	return nil
 }
 
+// ReadCurrentCodexConfig reads the current Codex configuration from the actual files
+func (ca *ConfigurationApplier) ReadCurrentCodexConfig() (*ExtendedConfig, error) {
+	config := &ExtendedConfig{
+		CodexConfig: &CodexConfig{},
+	}
+
+	// Read auth.json
+	authPath := filepath.Join(ca.codexDir, "auth.json")
+	authData, err := os.ReadFile(authPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			// File doesn't exist, return empty config
+			return config, nil
+		}
+		return nil, fmt.Errorf("failed to read auth.json: %w", err)
+	}
+
+	var authJSON CodexAuthJSON
+	if err := json.Unmarshal(authData, &authJSON); err != nil {
+		return nil, fmt.Errorf("failed to parse auth.json: %w", err)
+	}
+	config.APIKey = authJSON.OpenAIAPIKey
+
+	// Read config.toml
+	configPath := filepath.Join(ca.codexDir, "config.toml")
+	configData, err := os.ReadFile(configPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			// File doesn't exist, return what we have
+			return config, nil
+		}
+		return nil, fmt.Errorf("failed to read config.toml: %w", err)
+	}
+
+	var tomlConfig CodexConfigTOML
+	if err := toml.Unmarshal(configData, &tomlConfig); err != nil {
+		return nil, fmt.Errorf("failed to parse config.toml: %w", err)
+	}
+
+	// Extract configuration from TOML
+	config.CodexConfig.ModelProvider = tomlConfig.ModelProvider
+	config.CodexConfig.Model = tomlConfig.Model
+	config.CodexConfig.ModelReasoningEffort = tomlConfig.ModelReasoningEffort
+	config.CodexConfig.DisableResponseStorage = tomlConfig.DisableResponseStorage
+
+	// Extract provider-specific configuration
+	if provider, exists := tomlConfig.ModelProviders[tomlConfig.ModelProvider]; exists {
+		config.CodexConfig.ConfigName = provider.Name
+		config.BaseURL = provider.BaseURL
+		config.CodexConfig.BaseURL = provider.BaseURL
+		config.CodexConfig.WireAPI = provider.WireAPI
+		config.CodexConfig.EnvKey = provider.EnvKey
+	}
+
+	return config, nil
+}
+
+// SaveCurrentConfigToProfile saves the current Codex configuration back to the profile
+func (ca *ConfigurationApplier) SaveCurrentConfigToProfile(profileName string) error {
+	// Check if profile exists
+	if !ca.manager.ProfileExists(profileName) {
+		// No profile to save to, skip
+		return nil
+	}
+
+	// Read current configuration from Codex files
+	currentConfig, err := ca.ReadCurrentCodexConfig()
+	if err != nil {
+		return fmt.Errorf("failed to read current config: %w", err)
+	}
+
+	// Load the existing profile
+	profile, err := ca.manager.LoadProfile(profileName)
+	if err != nil {
+		return fmt.Errorf("failed to load profile: %w", err)
+	}
+
+	// Update profile with current configuration
+	if currentConfig.APIKey != "" {
+		profile.Config.APIKey = currentConfig.APIKey
+	}
+	if currentConfig.BaseURL != "" {
+		profile.Config.BaseURL = currentConfig.BaseURL
+	}
+
+	// Save the updated profile
+	if err := ca.manager.SaveProfile(profile); err != nil {
+		return fmt.Errorf("failed to save profile: %w", err)
+	}
+
+	return nil
+}
+
 // ClearCodexConfig removes all codex configuration files
 func (ca *ConfigurationApplier) ClearCodexConfig() error {
 	var errs []error
