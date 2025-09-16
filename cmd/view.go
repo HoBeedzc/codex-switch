@@ -2,11 +2,13 @@ package cmd
 
 import (
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 
 	"github.com/hobee/codex-switch/internal/config"
 	"github.com/hobee/codex-switch/internal/ui"
 	"github.com/spf13/cobra"
-	"gopkg.in/yaml.v3"
 )
 
 var viewCmd = &cobra.Command{
@@ -20,8 +22,9 @@ var viewCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(viewCmd)
 
-	viewCmd.Flags().BoolP("yaml", "y", false, "Output in YAML format")
-	viewCmd.Flags().BoolP("config-only", "c", false, "Show only configuration section")
+	viewCmd.Flags().BoolP("raw", "r", false, "Show raw YAML file content")
+	viewCmd.Flags().BoolP("current", "c", false, "Show currently active profile")
+	viewCmd.Flags().BoolP("interact", "i", false, "Enter interactive profile selection mode")
 }
 
 func runView(cmd *cobra.Command, args []string) error {
@@ -34,11 +37,19 @@ func runView(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to initialize config directory: %w", err)
 	}
 
+	rawOutput, _ := cmd.Flags().GetBool("raw")
+	showCurrent, _ := cmd.Flags().GetBool("current")
+	interactMode, _ := cmd.Flags().GetBool("interact")
+
+	// Handle --current flag
+	if showCurrent {
+		return showCurrentProfileForView(manager, rawOutput)
+	}
+
 	var profileName string
 
-	if len(args) > 0 {
-		profileName = args[0]
-	} else {
+	// If --interact flag is set or no args provided, enter interactive mode
+	if interactMode || len(args) == 0 {
 		// Prompt for profile selection
 		profiles, err := manager.ListProfiles()
 		if err != nil {
@@ -61,6 +72,9 @@ func runView(cmd *cobra.Command, args []string) error {
 		}
 
 		profileName = selectedProfile
+	} else {
+		// Use provided profile name
+		profileName = args[0]
 	}
 
 	// Check if profile exists
@@ -68,34 +82,61 @@ func runView(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("profile '%s' does not exist", profileName)
 	}
 
-	// Load profile
+	// Handle --raw flag
+	if rawOutput {
+		return showRawProfile(manager, profileName)
+	}
+
+	// Load and display profile normally
 	profile, err := manager.LoadProfile(profileName)
 	if err != nil {
 		return fmt.Errorf("failed to load profile '%s': %w", profileName, err)
 	}
 
-	yamlOutput, _ := cmd.Flags().GetBool("yaml")
-	configOnly, _ := cmd.Flags().GetBool("config-only")
+	currentProfileName, _ := manager.GetCurrentProfileName()
+	isCurrent := currentProfileName == profileName
+	printProfile(profile, isCurrent, true)
 
-	if yamlOutput {
-		var data []byte
-		var err error
+	return nil
+}
 
-		if configOnly {
-			data, err = yaml.Marshal(profile.Config)
-		} else {
-			data, err = yaml.Marshal(profile)
-		}
+func showCurrentProfileForView(manager *config.Manager, rawOutput bool) error {
+	currentProfileName, err := manager.GetCurrentProfileName()
+	if err != nil {
+		return fmt.Errorf("failed to get current profile: %w", err)
+	}
 
-		if err != nil {
-			return fmt.Errorf("failed to marshal profile to YAML: %w", err)
-		}
+	if currentProfileName == "" {
+		fmt.Println("No profile is currently active. Use 'codex-switch use <profile>' to activate a profile.")
+		return nil
+	}
 
-		fmt.Print(string(data))
-	} else {
-		currentProfileName, _ := manager.GetCurrentProfileName()
-		isCurrent := currentProfileName == profileName
-		printProfile(profile, isCurrent, true)
+	if rawOutput {
+		return showRawProfile(manager, currentProfileName)
+	}
+
+	profile, err := manager.LoadProfile(currentProfileName)
+	if err != nil {
+		return fmt.Errorf("failed to load current profile: %w", err)
+	}
+
+	printProfile(profile, true, true)
+	return nil
+}
+
+func showRawProfile(manager *config.Manager, profileName string) error {
+	configDir := manager.GetConfigDir()
+	profilePath := filepath.Join(configDir, config.ProfilesDirName, profileName+".yaml")
+
+	file, err := os.Open(profilePath)
+	if err != nil {
+		return fmt.Errorf("failed to open profile file: %w", err)
+	}
+	defer file.Close()
+
+	_, err = io.Copy(os.Stdout, file)
+	if err != nil {
+		return fmt.Errorf("failed to read profile file: %w", err)
 	}
 
 	return nil

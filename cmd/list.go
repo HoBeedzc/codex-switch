@@ -126,10 +126,21 @@ func showAllProfiles(manager *config.Manager, verbose bool) error {
 	return nil
 }
 
+func maskAPIKey(apiKey string) string {
+	if apiKey == "" {
+		return "(not set)"
+	}
+	if len(apiKey) <= 8 {
+		return "****"
+	}
+	return apiKey[:4] + "****" + apiKey[len(apiKey)-4:]
+}
+
 func printProfile(profile *config.Profile, isCurrent bool, verbose bool) {
 	green := color.New(color.FgGreen).SprintFunc()
 	yellow := color.New(color.FgYellow).SprintFunc()
 	blue := color.New(color.FgBlue).SprintFunc()
+	gray := color.New(color.FgHiBlack).SprintFunc()
 
 	fmt.Printf("Profile: %s", blue(profile.Name))
 	if isCurrent {
@@ -148,13 +159,38 @@ func printProfile(profile *config.Profile, isCurrent bool, verbose bool) {
 		if len(profile.Tags) > 0 {
 			fmt.Printf("Tags: %s\n", yellow(fmt.Sprintf("%v", profile.Tags)))
 		}
+	}
 
-		fmt.Println("\nConfiguration:")
-		if profile.Config.Model != "" {
-			fmt.Printf("  Model: %s\n", profile.Config.Model)
-		}
-		if profile.Config.BaseURL != "" {
-			fmt.Printf("  Base URL: %s\n", profile.Config.BaseURL)
-		}
+	fmt.Println("\nConfiguration:")
+	
+	// API Key (masked)
+	if profile.Config.APIKey != "" {
+		fmt.Printf("  API Key: %s\n", maskAPIKey(profile.Config.APIKey))
+	} else {
+		fmt.Printf("  API Key: %s\n", gray("(not set)"))
+	}
+	
+	// Base URL
+	if profile.Config.BaseURL != "" {
+		fmt.Printf("  Base URL: %s\n", profile.Config.BaseURL)
+	} else {
+		fmt.Printf("  Base URL: %s\n", gray("(not set)"))
+	}
+	
+	// Model
+	if profile.Config.Model != "" {
+		fmt.Printf("  Model: %s\n", profile.Config.Model)
+	} else {
+		fmt.Printf("  Model: %s\n", gray("(not set)"))
+	}
+	
+	// Model Reasoning Effort (only show if set)
+	if profile.Config.ModelReasoningEffort != "" {
+		fmt.Printf("  Reasoning Effort: %s\n", profile.Config.ModelReasoningEffort)
+	}
+	
+	// Disable Response Storage (only show if true)
+	if profile.Config.DisableResponseStorage {
+		fmt.Printf("  Disable Response Storage: %s\n", yellow("true"))
 	}
 }
