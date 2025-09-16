@@ -132,6 +132,26 @@ func runEditProfile(cmd *cobra.Command, args []string, manager *config.Manager) 
 		if retry {
 			return runEditProfile(cmd, []string{profileName}, manager)
 		}
+		return nil
+	}
+
+	// Check if the edited profile is currently active
+	currentProfileName, err := manager.GetCurrentProfileName()
+	if err == nil && currentProfileName == profileName {
+		// This is the currently active profile, apply changes immediately
+		ui.Info(fmt.Sprintf("Applying changes for active profile '%s'...", profileName))
+		
+		configApplier, err := config.NewConfigurationApplier(manager)
+		if err != nil {
+			return fmt.Errorf("failed to create configuration applier: %w", err)
+		}
+
+		if err := configApplier.ApplyProfile(profileName); err != nil {
+			return fmt.Errorf("failed to apply configuration changes: %w", err)
+		}
+
+		ui.Success(fmt.Sprintf("Profile '%s' updated and applied successfully!", profileName))
+		ui.Info("Configuration changes are now effective.")
 	} else {
 		fmt.Printf("Profile '%s' updated successfully!\n", profileName)
 	}

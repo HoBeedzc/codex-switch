@@ -19,6 +19,7 @@ var (
 	launch         bool
 	emptyMode      bool
 	forceEmpty     bool
+	refreshCurrent bool
 
 	// Pre-compiled regex pattern for better performance
 	codexVersionPattern = regexp.MustCompile(`codex\s+(version\s+|v)?\d+\.\d+`)
@@ -34,10 +35,12 @@ Options:
   -e, --empty        Use empty mode (clear all configurations for OAuth login)
   -f, --force        Skip confirmation prompts (use with caution)
   -l, --launch       Launch Codex CLI after switching profile
-  -i, --interactive  Interactive selection mode  
+  -i, --interactive  Interactive selection mode
+  -r, --refresh      Refresh current active profile (re-apply current configuration)
 
 If no profile name is provided, interactive selection is used.
-Empty mode clears all existing Codex configurations to allow OAuth login.`,
+Empty mode clears all existing Codex configurations to allow OAuth login.
+Refresh mode re-applies the current active profile configuration without switching.`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runUse,
 }
@@ -47,6 +50,7 @@ func init() {
 	useCmd.Flags().BoolVarP(&launch, "launch", "l", false, "Launch Codex CLI after switching profile")
 	useCmd.Flags().BoolVarP(&emptyMode, "empty", "e", false, "Use empty mode (clear all configurations for OAuth login)")
 	useCmd.Flags().BoolVarP(&forceEmpty, "force", "f", false, "Skip confirmation prompts")
+	useCmd.Flags().BoolVarP(&refreshCurrent, "refresh", "r", false, "Refresh current active profile (re-apply current configuration)")
 
 	rootCmd.AddCommand(useCmd)
 }
@@ -142,6 +146,11 @@ func runUse(cmd *cobra.Command, args []string) error {
 	manager, err := setupManager()
 	if err != nil {
 		return fmt.Errorf("failed to setup manager: %w", err)
+	}
+
+	// Handle refresh flag
+	if refreshCurrent {
+		return runRefreshCurrent(manager)
 	}
 
 	var profileName string
@@ -269,6 +278,48 @@ func runRealSwitch(manager *config.Manager, profile *config.Profile) error {
 
 	if err := configApplier.ApplyProfile(profile.Name); err != nil {
 		return fmt.Errorf("failed to apply configuration changes: %w", err)
+	}
+
+	return nil
+}
+
+func runRefreshCurrent(manager *config.Manager) error {
+	// Get current profile name
+	currentProfileName, err := manager.GetCurrentProfileName()
+	if err != nil {
+		return fmt.Errorf("failed to get current profile: %w", err)
+	}
+
+	if currentProfileName == "" {
+		return fmt.Errorf("no profile is currently active. Use 'codex-switch use <profile>' to switch to a profile first")
+	}
+
+	// Check if profile exists
+	if !manager.ProfileExists(currentProfileName) {
+		return fmt.Errorf("current profile '%s' does not exist", currentProfileName)
+	}
+
+	ui.Info(fmt.Sprintf("Refreshing current profile '%s'...", currentProfileName))
+
+	// Load profile
+	profile, err := manager.LoadProfile(currentProfileName)
+	if err != nil {
+		return fmt.Errorf("failed to load profile: %w", err)
+	}
+
+	// Apply real configuration changes
+	if err := runRealSwitch(manager, profile); err != nil {
+		return err
+	}
+
+	ui.Success(fmt.Sprintf("Profile '%s' refreshed successfully", currentProfileName))
+	ui.Info("Configuration files updated.")
+
+	// Launch codex if requested
+	if launch {
+		if err := launchCodexCLI(currentProfileName); err != nil {
+			ui.Warning(fmt.Sprintf("Failed to launch Codex: %s. Launch manually with: codex", err.Error()))
+		}
 	}
 
 	return nil
