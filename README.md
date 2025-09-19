@@ -832,7 +832,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - 📚 [Documentation](https://github.com/hobee/codex-switch#readme)
 - 🐛 [Issue Tracker](https://github.com/hobee/codex-switch/issues)
 - 💬 [Discussions](https://github.com/hobee/codex-switch/discussions)
-- 📧 [Email Support](mailto:Hobee.Liu@gmail.com)
+- 📧 [Email Support:Hobee.Liu@gmail.com](mailto:Hobee.Liu@gmail.com)
 
 ---
 
