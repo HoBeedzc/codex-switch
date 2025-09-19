@@ -816,7 +816,7 @@ codex-switch/
 - 📚 文档：[Documentation](https://github.com/hobee/codex-switch#readme)
 - 🐛 问题追踪：[Issues](https://github.com/hobee/codex-switch/issues)
 - 💬 讨论区：[Discussions](https://github.com/hobee/codex-switch/discussions)
-- 📧 邮件支持：support@codex-switch.dev
+- 📧 邮件支持：Hobee.Liu@gmail.com
 
 ---
 
