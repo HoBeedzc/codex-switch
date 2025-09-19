@@ -1,5 +1,12 @@
 name: Build and Release
 
+# 添加必要的权限配置
+permissions:
+  contents: write      # 需要写入仓库内容和创建releases
+  packages: write      # 需要发布packages
+  actions: read        # 需要读取actions
+  checks: write        # 需要写入检查结果
+
 on:
   push:
     tags:
