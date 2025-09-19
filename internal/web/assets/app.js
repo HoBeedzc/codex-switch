@@ -1,6 +1,8 @@
 // Application State
 let currentEditingProfile = null;
+let currentEditingTemplate = null;
 let profiles = [];
+let templates = [];
 let isLoading = false;
 let csrfToken = null;
 
@@ -21,12 +23,25 @@ const elements = {
     lastUsedStat: document.getElementById('lastUsedStat'),
     systemStatus: document.getElementById('systemStatus'),
     
+    // Templates dashboard stats
+    totalTemplates: document.getElementById('totalTemplates'),
+    builtinTemplatesStat: document.getElementById('builtinTemplatesStat'),
+    customTemplatesStat: document.getElementById('customTemplatesStat'),
+    templatesStatus: document.getElementById('templatesStatus'),
+    
     // Profiles tab
     searchInput: document.getElementById('searchInput'),
     newProfileBtn: document.getElementById('newProfileBtn'),
     profilesGrid: document.getElementById('profilesGrid'),
     loadingProfiles: document.getElementById('loadingProfiles'),
     emptyState: document.getElementById('emptyState'),
+    
+    // Templates tab
+    searchTemplatesInput: document.getElementById('searchTemplatesInput'),
+    newTemplateBtn: document.getElementById('newTemplateBtn'),
+    templatesGrid: document.getElementById('templatesGrid'),
+    loadingTemplates: document.getElementById('loadingTemplates'),
+    emptyTemplatesState: document.getElementById('emptyTemplatesState'),
     
     // History tab
     historyList: document.getElementById('historyList'),
@@ -36,7 +51,7 @@ const elements = {
     themeSelect: document.getElementById('themeSelect'),
     autoRefresh: document.getElementById('autoRefresh'),
     
-    // Modals
+    // Profile Modal
     profileModal: document.getElementById('profileModal'),
     modalTitle: document.getElementById('modalTitle'),
     modalClose: document.getElementById('modalClose'),
@@ -44,19 +59,35 @@ const elements = {
     cancelBtn: document.getElementById('cancelBtn'),
     saveBtn: document.getElementById('saveBtn'),
     
+    // Template Modal
+    templateModal: document.getElementById('templateModal'),
+    templateModalTitle: document.getElementById('templateModalTitle'),
+    templateModalClose: document.getElementById('templateModalClose'),
+    templateForm: document.getElementById('templateForm'),
+    templateCancelBtn: document.getElementById('templateCancelBtn'),
+    templateSaveBtn: document.getElementById('templateSaveBtn'),
+    
     confirmModal: document.getElementById('confirmModal'),
     confirmTitle: document.getElementById('confirmTitle'),
     confirmMessage: document.getElementById('confirmMessage'),
     confirmCancel: document.getElementById('confirmCancel'),
     confirmOk: document.getElementById('confirmOk'),
     
-    // Form fields
+    // Profile form fields
     profileName: document.getElementById('profileName'),
     profileDescription: document.getElementById('profileDescription'),
     apiKey: document.getElementById('apiKey'),
     toggleApiKey: document.getElementById('toggleApiKey'),
     baseUrl: document.getElementById('baseUrl'),
     model: document.getElementById('model'),
+    
+    // Template form fields
+    templateName: document.getElementById('templateName'),
+    templateDescription: document.getElementById('templateDescription'),
+    templateApiKey: document.getElementById('templateApiKey'),
+    toggleTemplateApiKey: document.getElementById('toggleTemplateApiKey'),
+    templateBaseUrl: document.getElementById('templateBaseUrl'),
+    templateModel: document.getElementById('templateModel'),
     
     // Toast container
     toasts: document.getElementById('toasts')
@@ -150,6 +181,35 @@ class API {
     static async testProfile(name) {
         return this.request(`/api/test/${encodeURIComponent(name)}`, {
             method: 'POST'
+        });
+    }
+    
+    // Template API methods
+    static async getTemplates() {
+        return this.request('/api/templates');
+    }
+    
+    static async getTemplate(name) {
+        return this.request(`/api/templates/${encodeURIComponent(name)}`);
+    }
+    
+    static async createTemplate(templateData) {
+        return this.request('/api/templates', {
+            method: 'POST',
+            body: JSON.stringify(templateData)
+        });
+    }
+    
+    static async updateTemplate(name, templateData) {
+        return this.request(`/api/templates/${encodeURIComponent(name)}`, {
+            method: 'PUT',
+            body: JSON.stringify(templateData)
+        });
+    }
+    
+    static async deleteTemplate(name) {
+        return this.request(`/api/templates/${encodeURIComponent(name)}`, {
+            method: 'DELETE'
         });
     }
 }
@@ -265,6 +325,8 @@ function switchTab(tabName) {
     // Load data for the active tab
     if (tabName === 'profiles') {
         loadProfiles();
+    } else if (tabName === 'templates') {
+        loadTemplates();
     } else if (tabName === 'history') {
         loadHistory();
     }
@@ -372,7 +434,7 @@ function renderProfiles(profilesToRender) {
                     ${profile.description ? `<p class="profile-description">${sanitizeHtml(profile.description)}</p>` : ''}
                 </div>
                 <div class="profile-menu">
-                    <button class="profile-menu-btn" onclick="showProfileMenu(event, '${sanitizeHtml(profile.name)}')">⋮</button>
+                    <button class="profile-menu-btn" data-profile-name="${sanitizeHtml(profile.name)}">⋮</button>
                 </div>
             </div>
             
@@ -562,6 +624,215 @@ async function saveProfile() {
     }
 }
 
+// Template Functions
+async function loadTemplates() {
+    if (isLoading) return;
+    
+    isLoading = true;
+    elements.loadingTemplates.style.display = 'block';
+    elements.templatesGrid.style.display = 'none';
+    elements.emptyTemplatesState.style.display = 'none';
+
+    try {
+        const response = await API.getTemplates();
+        templates = response.data;
+        renderTemplates(templates);
+        updateTemplateStats();
+    } catch (error) {
+        console.error('Failed to load templates:', error);
+        showToast('Failed to load templates', 'error');
+    } finally {
+        isLoading = false;
+        elements.loadingTemplates.style.display = 'none';
+    }
+}
+
+function updateTemplateStats() {
+    const builtinCount = templates.filter(t => t.is_builtin).length;
+    const customCount = templates.filter(t => !t.is_builtin).length;
+
+    elements.totalTemplates.textContent = templates.length;
+    elements.builtinTemplatesStat.textContent = builtinCount;
+    elements.customTemplatesStat.textContent = customCount;
+    elements.templatesStatus.textContent = 'READY';
+}
+
+function renderTemplates(templatesToRender) {
+    if (templatesToRender.length === 0) {
+        elements.templatesGrid.style.display = 'none';
+        elements.emptyTemplatesState.style.display = 'block';
+        return;
+    }
+
+    elements.templatesGrid.style.display = 'grid';
+    elements.emptyTemplatesState.style.display = 'none';
+
+    const html = templatesToRender.map(template => `
+        <div class="profile-card ${template.is_builtin ? 'builtin' : ''}" data-template="${sanitizeHtml(template.name)}">
+            <div class="profile-header">
+                <div class="profile-info">
+                    <h3 class="profile-name">
+                        ${template.is_builtin ? '🏭 ' : '🔧 '}${sanitizeHtml(template.name)}
+                    </h3>
+                    ${template.description ? `<p class="profile-description">${sanitizeHtml(template.description)}</p>` : ''}
+                </div>
+                <div class="profile-menu">
+                    <button class="profile-menu-btn" data-template-name="${sanitizeHtml(template.name)}">⋮</button>
+                </div>
+            </div>
+
+            <div class="profile-details">
+                <div class="profile-detail">
+                    <span class="profile-detail-label">Model:</span>
+                    <span class="profile-detail-value">${sanitizeHtml(template.config.model || 'N/A')}</span>
+                </div>
+                <div class="profile-detail">
+                    <span class="profile-detail-label">Type:</span>
+                    <span class="profile-detail-value">${template.is_builtin ? 'Builtin' : 'Custom'}</span>
+                </div>
+            </div>
+
+            <div class="profile-actions">
+                <button class="btn btn-primary btn-sm" onclick="createProfileFromTemplate('${sanitizeHtml(template.name)}')">
+                    <span class="btn-icon">💾</span>Create Profile
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="editTemplate('${sanitizeHtml(template.name)}')">
+                    <span class="btn-icon">✏️</span>Edit
+                </button>
+            </div>
+        </div>
+    `).join('');
+
+    elements.templatesGrid.innerHTML = html;
+}
+
+async function createProfileFromTemplate(templateName) {
+    try {
+        const templateResponse = await API.getTemplate(templateName);
+        const template = templateResponse.data;
+        
+        // Populate profile form with template data
+        elements.profileName.value = '';
+        elements.profileDescription.value = template.description || '';
+        elements.apiKey.value = '';
+        elements.baseUrl.value = template.config.base_url || '';
+        elements.model.value = template.config.model || '';
+        
+        // Set modal for creating profile
+        currentEditingProfile = null;
+        elements.modalTitle.textContent = `📝 CREATE PROFILE FROM ${template.name.toUpperCase()}`;
+        showModal();
+    } catch (error) {
+        console.error('Failed to load template:', error);
+        showToast(`Failed to load template: ${error.message}`, 'error');
+    }
+}
+
+async function deleteTemplate(name) {
+    const confirmed = await showConfirm('Delete Template', `Are you sure you want to delete template "${name}"?`);
+    if (!confirmed) return;
+
+    try {
+        await API.deleteTemplate(name);
+        showToast('Template deleted successfully', 'success');
+        await loadTemplates();
+    } catch (error) {
+        console.error('Failed to delete template:', error);
+        showToast(`Failed to delete template: ${error.message}`, 'error');
+    }
+}
+
+function showCreateTemplateModal() {
+    currentEditingTemplate = null;
+    elements.templateModalTitle.textContent = '📝 CREATE TEMPLATE';
+    resetTemplateForm();
+    showTemplateModal();
+}
+
+async function editTemplate(name) {
+    try {
+        const response = await API.getTemplate(name);
+        const template = response.data;
+        
+        currentEditingTemplate = template;
+        elements.templateModalTitle.textContent = `✏️ EDIT TEMPLATE: ${template.name.toUpperCase()}`;
+        populateTemplateForm(template);
+        showTemplateModal();
+    } catch (error) {
+        console.error('Failed to load template:', error);
+        showToast(`Failed to load template: ${error.message}`, 'error');
+    }
+}
+
+function showTemplateModal() {
+    elements.templateModal.classList.add('active');
+}
+
+function hideTemplateModal() {
+    elements.templateModal.classList.remove('active');
+    currentEditingTemplate = null;
+}
+
+function resetTemplateForm() {
+    elements.templateName.value = '';
+    elements.templateDescription.value = '';
+    elements.templateApiKey.value = '';
+    elements.templateBaseUrl.value = 'https://api.openai.com/v1';
+    elements.templateModel.value = 'gpt-5-high';
+}
+
+function populateTemplateForm(template) {
+    elements.templateName.value = template.name;
+    elements.templateDescription.value = template.description || '';
+    elements.templateApiKey.value = template.config.api_key || '';
+    elements.templateBaseUrl.value = template.config.base_url || '';
+    elements.templateModel.value = template.config.model || '';
+}
+
+async function saveTemplate() {
+    const saveBtn = elements.templateSaveBtn;
+    const text = saveBtn.querySelector('.btn-text');
+    const spinner = saveBtn.querySelector('.btn-spinner');
+    const originalText = text.textContent;
+
+    try {
+        saveBtn.disabled = true;
+        spinner.style.display = 'inline-block';
+        text.textContent = currentEditingTemplate ? 'Updating...' : 'Creating...';
+
+        const templateData = {
+            name: elements.templateName.value.trim(),
+            description: elements.templateDescription.value.trim(),
+            config: {
+                api_key: elements.templateApiKey.value.trim(),
+                base_url: elements.templateBaseUrl.value.trim(),
+                model: elements.templateModel.value,
+                model_reasoning_effort: 'high',
+                disable_response_storage: true
+            }
+        };
+
+        if (currentEditingTemplate) {
+            await API.updateTemplate(currentEditingTemplate.name, templateData);
+            showToast('Template updated successfully', 'success');
+        } else {
+            await API.createTemplate(templateData);
+            showToast('Template created successfully', 'success');
+        }
+
+        hideTemplateModal();
+        await loadTemplates();
+
+    } catch (error) {
+        console.error('Failed to save template:', error);
+        showToast(`Failed to save template: ${error.message}`, 'error');
+    } finally {
+        spinner.style.display = 'none';
+        text.textContent = originalText;
+        saveBtn.disabled = false;
+    }
+}
+
 // Confirmation Modal
 function showConfirm(title, message) {
     return new Promise((resolve) => {
@@ -641,6 +912,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         const activeTab = document.querySelector('.tab-content.active').id;
         if (activeTab === 'profiles') {
             loadProfiles();
+        } else if (activeTab === 'templates') {
+            loadTemplates();
         } else if (activeTab === 'history') {
             loadHistory();
         }
@@ -656,10 +929,19 @@ document.addEventListener('DOMContentLoaded', async function() {
     elements.newProfileBtn.addEventListener('click', showCreateModal);
     elements.searchInput.addEventListener('input', () => renderProfiles(profiles));
     
-    // Modal controls
+    // Template management
+    elements.newTemplateBtn.addEventListener('click', showCreateTemplateModal);
+    elements.searchTemplatesInput.addEventListener('input', () => renderTemplates(templates));
+    
+    // Profile Modal controls
     elements.modalClose.addEventListener('click', hideModal);
     elements.cancelBtn.addEventListener('click', hideModal);
     elements.saveBtn.addEventListener('click', saveProfile);
+    
+    // Template Modal controls
+    elements.templateModalClose.addEventListener('click', hideTemplateModal);
+    elements.templateCancelBtn.addEventListener('click', hideTemplateModal);
+    elements.templateSaveBtn.addEventListener('click', saveTemplate);
     
     // API key toggle
     elements.toggleApiKey.addEventListener('click', () => {
@@ -673,6 +955,34 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
     });
     
+    // Template API key toggle
+    elements.toggleTemplateApiKey.addEventListener('click', () => {
+        const input = elements.templateApiKey;
+        if (input.type === 'password') {
+            input.type = 'text';
+            elements.toggleTemplateApiKey.textContent = '🙈';
+        } else {
+            input.type = 'password';
+            elements.toggleTemplateApiKey.textContent = '👁️';
+        }
+    });
+    
+    // Event delegation for profile and template menu buttons
+    document.addEventListener('click', (e) => {
+        if (e.target.matches('.profile-menu-btn')) {
+            const profileName = e.target.getAttribute('data-profile-name');
+            const templateName = e.target.getAttribute('data-template-name');
+            
+            if (profileName) {
+                console.log('Profile menu clicked for:', profileName);
+                showProfileMenu(e, profileName);
+            } else if (templateName) {
+                console.log('Template menu clicked for:', templateName);
+                showTemplateMenu(e, templateName);
+            }
+        }
+    });
+    
     // Settings
     elements.themeSelect.addEventListener('change', (e) => {
         applyTheme(e.target.value);
@@ -682,6 +992,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     elements.profileModal.addEventListener('click', (e) => {
         if (e.target === elements.profileModal) {
             hideModal();
+        }
+    });
+    
+    elements.templateModal.addEventListener('click', (e) => {
+        if (e.target === elements.templateModal) {
+            hideTemplateModal();
         }
     });
     
@@ -709,14 +1025,138 @@ window.deleteProfile = deleteProfile;
 window.testProfile = testProfile;
 window.showCreateModal = showCreateModal;
 
-window.showProfileMenu = function(event, profileName) {
-    // Simple context menu - could be enhanced later
+// Template global functions
+window.createProfileFromTemplate = createProfileFromTemplate;
+window.editTemplate = editTemplate;
+window.deleteTemplate = deleteTemplate;
+window.showCreateTemplateModal = showCreateTemplateModal;
+
+// Profile and Template Menu Functions
+function showProfileMenu(event, profileName) {
+    console.log('showProfileMenu called with:', event, profileName);
     event.preventDefault();
-    const menu = confirm(`Profile: ${profileName}\n\nChoose action:\n- OK: Delete Profile\n- Cancel: Test Profile`);
+    event.stopPropagation();
     
-    if (menu) {
-        deleteProfile(profileName);
+    // Create context menu
+    const existingMenu = document.querySelector('.context-menu');
+    if (existingMenu) existingMenu.remove();
+    
+    const menu = document.createElement('div');
+    menu.className = 'context-menu';
+    menu.innerHTML = `
+        <div class="context-menu-item" onclick="testProfile('${profileName}'); window.removeContextMenu();">
+            <span class="context-menu-icon">🧪</span>
+            Test Profile
+        </div>
+        <div class="context-menu-item danger" onclick="deleteProfile('${profileName}'); window.removeContextMenu();">
+            <span class="context-menu-icon">🗑️</span>
+            Delete Profile
+        </div>
+    `;
+    
+    // Position menu
+    menu.style.position = 'fixed';
+    menu.style.left = event.clientX + 'px';
+    menu.style.top = event.clientY + 'px';
+    menu.style.zIndex = '1000';
+    
+    document.body.appendChild(menu);
+    
+    // Auto-close menu after 3 seconds for better UX
+    const autoCloseTimer = setTimeout(() => {
+        window.removeContextMenu();
+    }, 3000);
+    
+    // Close menu on click outside or when clicking menu items
+    menu.addEventListener('click', (e) => {
+        clearTimeout(autoCloseTimer);
+        if (e.target.closest('.context-menu-item')) {
+            // If clicking a menu item, let the onclick handler run first
+            setTimeout(() => window.removeContextMenu(), 10);
+        }
+    });
+    
+    // Close menu on click outside
+    setTimeout(() => {
+        document.addEventListener('click', (e) => {
+            clearTimeout(autoCloseTimer);
+            window.removeContextMenu();
+        }, { once: true });
+    }, 0);
+}
+
+function showTemplateMenu(event, templateName) {
+    console.log('showTemplateMenu called with:', event, templateName);
+    event.preventDefault();
+    event.stopPropagation();
+    
+    const template = templates.find(t => t.name === templateName);
+    
+    // Create context menu
+    const existingMenu = document.querySelector('.context-menu');
+    if (existingMenu) existingMenu.remove();
+    
+    const menu = document.createElement('div');
+    menu.className = 'context-menu';
+    
+    if (template && template.is_builtin) {
+        // For builtin templates, only allow creating profiles
+        menu.innerHTML = `
+            <div class="context-menu-item" onclick="createProfileFromTemplate('${templateName}'); window.removeContextMenu();">
+                <span class="context-menu-icon">💾</span>
+                Create Profile
+            </div>
+        `;
     } else {
-        testProfile(profileName);
+        // For custom templates, allow edit and delete
+        menu.innerHTML = `
+            <div class="context-menu-item" onclick="editTemplate('${templateName}'); window.removeContextMenu();">
+                <span class="context-menu-icon">✏️</span>
+                Edit Template
+            </div>
+            <div class="context-menu-item" onclick="createProfileFromTemplate('${templateName}'); window.removeContextMenu();">
+                <span class="context-menu-icon">💾</span>
+                Create Profile
+            </div>
+            <div class="context-menu-item danger" onclick="deleteTemplate('${templateName}'); window.removeContextMenu();">
+                <span class="context-menu-icon">🗑️</span>
+                Delete Template
+            </div>
+        `;
     }
+    
+    // Position menu
+    menu.style.position = 'fixed';
+    menu.style.left = event.clientX + 'px';
+    menu.style.top = event.clientY + 'px';
+    menu.style.zIndex = '1000';
+    
+    document.body.appendChild(menu);
+    
+    // Auto-close menu after 3 seconds for better UX
+    const autoCloseTimer = setTimeout(() => {
+        window.removeContextMenu();
+    }, 3000);
+    
+    // Close menu on click outside or when clicking menu items
+    menu.addEventListener('click', (e) => {
+        clearTimeout(autoCloseTimer);
+        if (e.target.closest('.context-menu-item')) {
+            // If clicking a menu item, let the onclick handler run first
+            setTimeout(() => window.removeContextMenu(), 10);
+        }
+    });
+    
+    // Close menu on click outside
+    setTimeout(() => {
+        document.addEventListener('click', (e) => {
+            clearTimeout(autoCloseTimer);
+            window.removeContextMenu();
+        }, { once: true });
+    }, 0);
+}
+
+window.removeContextMenu = function() {
+    const menu = document.querySelector('.context-menu');
+    if (menu) menu.remove();
 };

@@ -173,7 +173,7 @@ codex-switch use -e -l
 \- In interactive mode (`-i` or no profile arg), the selector shows the currently active profile and defaults the cursor to it
 
 #### `codex-switch list`
-Display all available profiles with detailed information.
+Display all available profiles or templates.
 
 ```bash
 # Basic profile listing
@@ -187,6 +187,12 @@ codex-switch list --current
 
 # Alternative short form
 codex-switch ls -v
+
+# List templates (built-in and custom)
+codex-switch list --template
+
+# Templates with more details (model, tags)
+codex-switch list -t -v
 ```
 
 #### `codex-switch current`
@@ -205,18 +211,24 @@ codex-switch current --verbose
 
 ### Profile Operations
 
-#### `codex-switch view [profile-name]`
-View detailed profile configuration.
+#### `codex-switch view [name]`
+View detailed profile or template configuration.
 
 ```bash
 # View specific profile
 codex-switch view my-profile
 
-# View as YAML format
-codex-switch view my-profile --yaml
+# View raw YAML of profile
+codex-switch view my-profile --raw
 
-# View only configuration section
-codex-switch view my-profile --config-only
+# View a template
+codex-switch view -t default
+
+# View raw YAML of a template
+codex-switch view -t default --raw
+
+# Interactive template selection
+codex-switch view -t -i
 ```
 
 #### `codex-switch edit [profile-name]`

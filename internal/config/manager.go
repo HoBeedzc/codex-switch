@@ -46,10 +46,10 @@ type State struct {
 }
 
 type HistoryEntry struct {
-	Profile   string    `yaml:"profile"`
-	Action    string    `yaml:"action"`
-	Timestamp time.Time `yaml:"timestamp"`
-	Details   string    `yaml:"details,omitempty"`
+	Profile   string    `yaml:"profile" json:"profile"`
+	Action    string    `yaml:"action" json:"action"`
+	Timestamp time.Time `yaml:"timestamp" json:"timestamp"`
+	Details   string    `yaml:"details,omitempty" json:"details,omitempty"`
 }
 
 type History struct {

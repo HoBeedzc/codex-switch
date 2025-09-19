@@ -170,7 +170,7 @@ codex-switch use -e -l
 - 在交互模式（`-i` 或无参）下，选择器会标注并默认选中"当前配置"
 
 #### `codex-switch list`
-列出所有配置，支持详细信息。
+列出配置或模板，可显示详细信息。
 
 ```bash
 # 基本列表
@@ -184,6 +184,12 @@ codex-switch list --current
 
 # 简写形式
 codex-switch ls -v
+
+# 列出模板（包含内置与自定义）
+codex-switch list --template
+
+# 模板详单（包含模型与标签）
+codex-switch list -t -v
 ```
 
 #### `codex-switch current`
@@ -202,18 +208,24 @@ codex-switch current --verbose
 
 ### 配置操作
 
-#### `codex-switch view [profile-name]`
-查看配置详情。
+#### `codex-switch view [name]`
+查看配置或模板详情。
 
 ```bash
 # 查看指定配置
 codex-switch view my-profile
 
-# 以 YAML 格式显示
-codex-switch view my-profile --yaml
+# 以 YAML 格式显示（原始文件）
+codex-switch view my-profile --raw
 
-# 仅显示配置部分
-codex-switch view my-profile --config-only
+# 查看模板详情
+codex-switch view -t default
+
+# 以 YAML 显示模板内容
+codex-switch view -t default --raw
+
+# 交互式选择模板查看
+codex-switch view -t -i
 ```
 
 #### `codex-switch edit [profile-name]`

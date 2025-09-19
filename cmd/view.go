@@ -6,7 +6,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/fatih/color"
 	"github.com/hobee/codex-switch/internal/config"
+	"github.com/hobee/codex-switch/internal/templates"
 	"github.com/hobee/codex-switch/internal/ui"
 	"github.com/spf13/cobra"
 )
@@ -25,6 +27,7 @@ func init() {
 	viewCmd.Flags().BoolP("raw", "r", false, "Show raw YAML file content")
 	viewCmd.Flags().BoolP("current", "c", false, "Show currently active profile")
 	viewCmd.Flags().BoolP("interact", "i", false, "Enter interactive profile selection mode")
+	viewCmd.Flags().BoolP("template", "t", false, "View template instead of profile")
 }
 
 func runView(cmd *cobra.Command, args []string) error {
@@ -40,6 +43,11 @@ func runView(cmd *cobra.Command, args []string) error {
 	rawOutput, _ := cmd.Flags().GetBool("raw")
 	showCurrent, _ := cmd.Flags().GetBool("current")
 	interactMode, _ := cmd.Flags().GetBool("interact")
+	templateFlag, _ := cmd.Flags().GetBool("template")
+
+	if templateFlag {
+		return runViewTemplate(cmd, args, manager, rawOutput, interactMode)
+	}
 
 	// Handle --current flag
 	if showCurrent {
@@ -100,6 +108,71 @@ func runView(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
+func runViewTemplate(cmd *cobra.Command, args []string, manager *config.Manager, rawOutput bool, interactMode bool) error {
+	tManager := templates.NewManager(manager.GetTemplatesDir())
+	if err := tManager.Initialize(); err != nil {
+		return fmt.Errorf("failed to initialize template manager: %w", err)
+	}
+
+	var templateName string
+
+	if interactMode || len(args) == 0 {
+		allTemplates, err := tManager.ListTemplates()
+		if err != nil {
+			return fmt.Errorf("failed to list templates: %w", err)
+		}
+
+		if len(allTemplates) == 0 {
+			fmt.Println("No templates found.")
+			return nil
+		}
+
+		var templateNames []string
+		var displayOptions []string
+		for _, t := range allTemplates {
+			displayName := t.Name
+			if tManager.IsBuiltinTemplate(t.Name) {
+				displayName += " (built-in)"
+			}
+			if t.Description != "" {
+				displayName += " - " + t.Description
+			}
+			displayOptions = append(displayOptions, displayName)
+			templateNames = append(templateNames, t.Name)
+		}
+
+		selectedDisplay, err := ui.PromptForSelection("Select template to view", displayOptions, 0)
+		if err != nil {
+			return fmt.Errorf("failed to select template: %w", err)
+		}
+
+		for i, d := range displayOptions {
+			if d == selectedDisplay {
+				templateName = templateNames[i]
+				break
+			}
+		}
+	} else {
+		templateName = args[0]
+	}
+
+	if !tManager.TemplateExists(templateName) {
+		return fmt.Errorf("template '%s' does not exist", templateName)
+	}
+
+	if rawOutput {
+		return showRawTemplate(manager, templateName)
+	}
+
+	t, err := tManager.LoadTemplate(templateName)
+	if err != nil {
+		return fmt.Errorf("failed to load template '%s': %w", templateName, err)
+	}
+
+	printTemplate(t, true)
+	return nil
+}
+
 func showCurrentProfileForView(manager *config.Manager, rawOutput bool) error {
 	currentProfileName, err := manager.GetCurrentProfileName()
 	if err != nil {
@@ -140,4 +213,61 @@ func showRawProfile(manager *config.Manager, profileName string) error {
 	}
 
 	return nil
+}
+
+func showRawTemplate(manager *config.Manager, templateName string) error {
+	configDir := manager.GetConfigDir()
+	templatePath := filepath.Join(configDir, config.TemplatesDirName, templateName+".yaml")
+
+	file, err := os.Open(templatePath)
+	if err != nil {
+		return fmt.Errorf("failed to open template file: %w", err)
+	}
+	defer file.Close()
+
+	if _, err := io.Copy(os.Stdout, file); err != nil {
+		return fmt.Errorf("failed to read template file: %w", err)
+	}
+	return nil
+}
+
+func printTemplate(t *templates.Template, verbose bool) {
+	blue := color.New(color.FgBlue).SprintFunc()
+	yellow := color.New(color.FgYellow).SprintFunc()
+	gray := color.New(color.FgHiBlack).SprintFunc()
+
+	fmt.Printf("Template: %s\n", blue(t.Name))
+	if t.Description != "" {
+		fmt.Printf("Description: %s\n", t.Description)
+	}
+	if verbose && len(t.Tags) > 0 {
+		fmt.Printf("Tags: %s\n", yellow(fmt.Sprintf("%v", t.Tags)))
+	}
+
+	fmt.Println("\nConfiguration:")
+	if t.Config.APIKey != "" {
+		fmt.Printf("  API Key: %s\n", maskAPIKey(t.Config.APIKey))
+	} else {
+		fmt.Printf("  API Key: %s\n", gray("(not set)"))
+	}
+
+	if t.Config.BaseURL != "" {
+		fmt.Printf("  Base URL: %s\n", t.Config.BaseURL)
+	} else {
+		fmt.Printf("  Base URL: %s\n", gray("(not set)"))
+	}
+
+	if t.Config.Model != "" {
+		fmt.Printf("  Model: %s\n", t.Config.Model)
+	} else {
+		fmt.Printf("  Model: %s\n", gray("(not set)"))
+	}
+
+	if t.Config.ModelReasoningEffort != "" {
+		fmt.Printf("  Reasoning Effort: %s\n", t.Config.ModelReasoningEffort)
+	}
+
+	if t.Config.DisableResponseStorage {
+		fmt.Printf("  Disable Response Storage: %s\n", yellow("true"))
+	}
 }

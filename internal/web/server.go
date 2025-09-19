@@ -12,14 +12,16 @@ import (
 	"time"
 
 	"github.com/hobee/codex-switch/internal/config"
+	"github.com/hobee/codex-switch/internal/templates"
 )
 
 type Server struct {
-	manager     *config.Manager
-	server      *http.Server
-	debug       bool
-	csrfToken   string
-	allowedPort string
+	manager         *config.Manager
+	templateManager *templates.Manager
+	server          *http.Server
+	debug           bool
+	csrfToken       string
+	allowedPort     string
 }
 
 type APIResponse struct {
@@ -34,6 +36,12 @@ func NewServer(manager *config.Manager, host string, port int, debug bool) (*Ser
 		return nil, fmt.Errorf("manager cannot be nil")
 	}
 
+	// Create template manager
+	templateManager := templates.NewManager(manager.GetTemplatesDir())
+	if err := templateManager.Initialize(); err != nil {
+		return nil, fmt.Errorf("failed to initialize template manager: %w", err)
+	}
+
 	// Generate CSRF token
 	tokenBytes := make([]byte, 32)
 	if _, err := rand.Read(tokenBytes); err != nil {
@@ -42,10 +50,11 @@ func NewServer(manager *config.Manager, host string, port int, debug bool) (*Ser
 	csrfToken := hex.EncodeToString(tokenBytes)
 
 	s := &Server{
-		manager:     manager,
-		debug:       debug,
-		csrfToken:   csrfToken,
-		allowedPort: fmt.Sprintf("%d", port),
+		manager:         manager,
+		templateManager: templateManager,
+		debug:           debug,
+		csrfToken:       csrfToken,
+		allowedPort:     fmt.Sprintf("%d", port),
 	}
 
 	// Setup HTTP server
@@ -89,6 +98,8 @@ func (s *Server) setupRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/csrf-token", s.handleCSRFToken)
 	mux.HandleFunc("/api/profiles", s.handleProfiles)
 	mux.HandleFunc("/api/profiles/", s.handleProfilesWithName)
+	mux.HandleFunc("/api/templates", s.handleTemplates)
+	mux.HandleFunc("/api/templates/", s.handleTemplatesWithName)
 	mux.HandleFunc("/api/state", s.handleState)
 	mux.HandleFunc("/api/history", s.handleHistory)
 	mux.HandleFunc("/api/test/", s.handleTest)

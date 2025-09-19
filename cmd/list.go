@@ -3,10 +3,12 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"strings"
 	"text/tabwriter"
 
 	"github.com/fatih/color"
 	"github.com/hobee/codex-switch/internal/config"
+	"github.com/hobee/codex-switch/internal/templates"
 	"github.com/spf13/cobra"
 )
 
@@ -23,6 +25,7 @@ func init() {
 
 	listCmd.Flags().BoolP("verbose", "v", false, "Show detailed information")
 	listCmd.Flags().BoolP("current", "c", false, "Show only current profile")
+	listCmd.Flags().BoolP("template", "t", false, "List templates instead of profiles")
 }
 
 func runList(cmd *cobra.Command, args []string) error {
@@ -35,8 +38,13 @@ func runList(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to initialize config directory: %w", err)
 	}
 
+	templateFlag, _ := cmd.Flags().GetBool("template")
 	showCurrent, _ := cmd.Flags().GetBool("current")
 	verbose, _ := cmd.Flags().GetBool("verbose")
+
+	if templateFlag {
+		return showAllTemplates(manager, verbose)
+	}
 
 	if showCurrent {
 		return showCurrentProfile(manager, verbose)
@@ -120,6 +128,59 @@ func showAllProfiles(manager *config.Manager, verbose bool) error {
 		} else {
 			fmt.Fprintf(w, "%s\t%s\t%s\n",
 				profile.Name, currentMark, description)
+		}
+	}
+
+	return nil
+}
+
+func showAllTemplates(manager *config.Manager, verbose bool) error {
+	tManager := templates.NewManager(manager.GetTemplatesDir())
+	if err := tManager.Initialize(); err != nil {
+		return fmt.Errorf("failed to initialize template manager: %w", err)
+	}
+
+	allTemplates, err := tManager.ListTemplates()
+	if err != nil {
+		return fmt.Errorf("failed to list templates: %w", err)
+	}
+
+	if len(allTemplates) == 0 {
+		fmt.Println("No templates found.")
+		return nil
+	}
+
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	defer w.Flush()
+
+	if verbose {
+		fmt.Fprintln(w, "NAME\tTYPE\tDESCRIPTION\tMODEL\tTAGS")
+		fmt.Fprintln(w, "----\t----\t-----------\t-----\t----")
+	} else {
+		fmt.Fprintln(w, "NAME\tTYPE\tDESCRIPTION")
+		fmt.Fprintln(w, "----\t----\t-----------")
+	}
+
+	for _, t := range allTemplates {
+		ttype := "custom"
+		if tManager.IsBuiltinTemplate(t.Name) {
+			ttype = "built-in"
+		}
+
+		desc := t.Description
+		if len(desc) > 40 {
+			desc = desc[:37] + "..."
+		}
+
+		if verbose {
+			model := t.Config.Model
+			tags := ""
+			if len(t.Tags) > 0 {
+				tags = strings.Join(t.Tags, ",")
+			}
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", t.Name, ttype, desc, model, tags)
+		} else {
+			fmt.Fprintf(w, "%s\t%s\t%s\n", t.Name, ttype, desc)
 		}
 	}
 

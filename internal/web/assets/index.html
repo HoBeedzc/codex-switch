@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="expires" content="0">
     <title>🎮 Codex Switch - Pixel Dashboard</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/styles.css?v=__CACHE_BUSTER__">
 </head>
 <body>
     <!-- Header -->
@@ -40,6 +43,10 @@
             <button class="nav-item active" data-tab="profiles">
                 <span class="nav-icon">💾</span>
                 PROFILES
+            </button>
+            <button class="nav-item" data-tab="templates">
+                <span class="nav-icon">📋</span>
+                TEMPLATES
             </button>
             <button class="nav-item" data-tab="history">
                 <span class="nav-icon">📊</span>
@@ -111,6 +118,66 @@
                 <h3>NO PROFILES FOUND</h3>
                 <p>Create your first profile to get started</p>
                 <button class="btn btn-primary" onclick="showCreateModal()">CREATE PROFILE</button>
+            </div>
+        </div>
+
+        <!-- Templates Tab -->
+        <div id="templates" class="tab-content">
+            <!-- Dashboard Stats Section -->
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-info">
+                        <div class="stat-label">TOTAL TEMPLATES</div>
+                        <div class="stat-value" id="totalTemplates">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🏭</div>
+                    <div class="stat-info">
+                        <div class="stat-label">BUILTIN</div>
+                        <div class="stat-value" id="builtinTemplatesStat">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔧</div>
+                    <div class="stat-info">
+                        <div class="stat-label">CUSTOM</div>
+                        <div class="stat-value" id="customTemplatesStat">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-info">
+                        <div class="stat-label">STATUS</div>
+                        <div class="stat-value" id="templatesStatus">READY</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-header">
+                <div class="search-section">
+                    <div class="search-box">
+                        <input type="text" id="searchTemplatesInput" placeholder="Search templates..." class="search-input">
+                        <span class="search-icon">🔍</span>
+                    </div>
+                    <button class="btn btn-primary" id="newTemplateBtn">
+                        <span class="btn-icon">➕</span>
+                        NEW TEMPLATE
+                    </button>
+                </div>
+            </div>
+            
+            <div class="profiles-grid" id="templatesGrid">
+                <!-- Templates will be loaded here -->
+            </div>
+            
+            <div class="loading" id="loadingTemplates">Loading templates...</div>
+            <div class="empty-state" id="emptyTemplatesState" style="display: none;">
+                <div class="empty-icon">📋</div>
+                <h3>NO TEMPLATES FOUND</h3>
+                <p>Create your first template to get started</p>
+                <button class="btn btn-primary" onclick="showCreateTemplateModal()">CREATE TEMPLATE</button>
             </div>
         </div>
 
@@ -197,6 +264,56 @@
         </div>
     </div>
 
+    <!-- Template Modal -->
+    <div id="templateModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="templateModalTitle">📝 CREATE TEMPLATE</h3>
+                <button class="modal-close" id="templateModalClose">&times;</button>
+            </div>
+            <form id="templateForm" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">📛 TEMPLATE NAME *</label>
+                    <input type="text" id="templateName" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">📝 DESCRIPTION</label>
+                    <textarea id="templateDescription" class="form-input" rows="2"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🔑 API KEY</label>
+                    <input type="password" id="templateApiKey" class="form-input">
+                    <button type="button" class="input-addon" id="toggleTemplateApiKey">👁️</button>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🌐 BASE URL</label>
+                    <input type="url" id="templateBaseUrl" class="form-input" value="https://api.openai.com/v1">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🤖 MODEL</label>
+                    <select id="templateModel" class="form-input">
+                        <option value="gpt-5-minimal">gpt-5-minimal — fastest responses with limited reasoning</option>
+                        <option value="gpt-5-low">gpt-5-low — balances speed with some reasoning</option>
+                        <option value="gpt-5-medium">gpt-5-medium — default setting with balanced reasoning</option>
+                        <option value="gpt-5-high" selected>gpt-5-high — maximizes reasoning depth for complex problems</option>
+                    </select>
+                </div>
+                
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="templateCancelBtn">CANCEL</button>
+                <button type="button" class="btn btn-primary" id="templateSaveBtn">
+                    <span class="btn-spinner" style="display: none;">⏳</span>
+                    <span class="btn-text">SAVE TEMPLATE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Confirmation Modal -->
     <div id="confirmModal" class="modal">
         <div class="modal-content modal-small">
@@ -216,6 +333,6 @@
     <!-- Toast Notifications -->
     <div id="toasts" class="toasts"></div>
 
-    <script src="/app.js"></script>
+    <script src="/app.js?v=__CACHE_BUSTER__"></script>
 </body>
 </html>

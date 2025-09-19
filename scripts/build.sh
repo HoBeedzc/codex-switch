@@ -11,15 +11,15 @@ mkdir -p bin
 # 跳过 go vet 检查，因为会与测试文件冲突
 # 编译过程本身会捕获大部分问题
 
-# 检查是否有多个main函数
-main_files=$(find . -name "*.go" -not -path "./vendor/*" -exec grep -l "^func main()" {} \;)
-main_count=$(echo "$main_files" | wc -l)
+# 检查根目录是否有多个 main 函数（忽略 scripts/ 等子目录工具）
+main_files=$(find . -maxdepth 1 -name "*.go" -not -path "./vendor/*" -exec grep -l "^func main()" {} \;)
+main_count=$(echo "$main_files" | sed '/^$/d' | wc -l | tr -d ' ')
 
-if [ $main_count -gt 1 ]; then
-    echo "❌ Multiple main functions detected:"
-    echo "$main_files"
-    echo "Please ensure only one main function exists in the project root."
-    exit 1
+if [ "$main_count" -gt 1 ]; then
+  echo "❌ Multiple main functions detected in project root:"
+  echo "$main_files"
+  echo "Please ensure only one main function exists in the project root."
+  exit 1
 fi
 
 echo "✓ Code validation passed"

@@ -14,6 +14,7 @@ import (
 	"github.com/hobee/codex-switch/internal/config"
 	"github.com/hobee/codex-switch/internal/exporter"
 	"github.com/hobee/codex-switch/internal/importer"
+	"github.com/hobee/codex-switch/internal/templates"
 	"github.com/hobee/codex-switch/internal/tester"
 )
 
@@ -40,6 +41,11 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	if path == "/" {
 		path = "/index.html"
+	}
+
+	// Remove query parameters for file lookup (but keep for cache busting)
+	if idx := strings.Index(path, "?"); idx != -1 {
+		path = path[:idx]
 	}
 
 	// Remove leading slash and add assets prefix
@@ -78,6 +84,8 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 			w.Header().Set("Pragma", "no-cache")
 			w.Header().Set("Expires", "0")
+			// Add timestamp to force reload
+			w.Header().Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
 		} else {
 			w.Header().Set("Cache-Control", "public, max-age=3600") // 1 hour
 		}
@@ -86,6 +94,21 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 		w.Header().Set("Pragma", "no-cache")
 		w.Header().Set("Expires", "0")
+		w.Header().Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
+
+		// Replace cache buster placeholders
+		if ext == ".html" {
+			contentStr := string(content)
+			if s.debug {
+				// In debug mode, use current timestamp
+				cacheBuster := fmt.Sprintf("%d", time.Now().Unix())
+				contentStr = strings.ReplaceAll(contentStr, "__CACHE_BUSTER__", cacheBuster)
+			} else {
+				// In production mode, remove cache buster parameters
+				contentStr = strings.ReplaceAll(contentStr, "?v=__CACHE_BUSTER__", "")
+			}
+			content = []byte(contentStr)
+		}
 	}
 
 	w.Write(content)
@@ -602,4 +625,226 @@ func (s *Server) parseConfig(data map[string]interface{}) config.Config {
 	}
 
 	return cfg
+}
+
+// handleTemplates handles /api/templates (GET, POST)
+func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		s.handleGetTemplates(w, r)
+	case http.MethodPost:
+		s.handleCreateTemplate(w, r)
+	default:
+		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
+	}
+}
+
+// handleTemplatesWithName handles /api/templates/{name} (GET, PUT, DELETE)
+func (s *Server) handleTemplatesWithName(w http.ResponseWriter, r *http.Request) {
+	// Extract template name from URL
+	path := strings.TrimPrefix(r.URL.Path, "/api/templates/")
+	parts := strings.Split(path, "/")
+
+	if len(parts) == 0 || parts[0] == "" {
+		s.writeError(w, http.StatusBadRequest, "Template name required")
+		return
+	}
+
+	templateName := parts[0]
+
+	// Handle standard CRUD operations
+	switch r.Method {
+	case http.MethodGet:
+		s.handleGetTemplate(w, r, templateName)
+	case http.MethodPut:
+		s.handleUpdateTemplate(w, r, templateName)
+	case http.MethodDelete:
+		s.handleDeleteTemplate(w, r, templateName)
+	default:
+		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
+	}
+}
+
+// handleGetTemplates returns all templates
+func (s *Server) handleGetTemplates(w http.ResponseWriter, r *http.Request) {
+	templates, err := s.templateManager.ListTemplates()
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to list templates: %v", err))
+		return
+	}
+
+	// Convert templates to response format
+	result := make([]map[string]interface{}, len(templates))
+	for i, template := range templates {
+		templateData := map[string]interface{}{
+			"name":        template.Name,
+			"description": template.Description,
+			"config":      s.sanitizeConfig(template.Config),
+			"tags":        template.Tags,
+			"is_builtin":  s.templateManager.IsBuiltinTemplate(template.Name),
+		}
+		result[i] = templateData
+	}
+
+	s.writeSuccess(w, "Templates retrieved successfully", result)
+}
+
+// handleGetTemplate returns a specific template
+func (s *Server) handleGetTemplate(w http.ResponseWriter, r *http.Request, name string) {
+	template, err := s.templateManager.LoadTemplate(name)
+	if err != nil {
+		s.writeError(w, http.StatusNotFound, fmt.Sprintf("Template not found: %v", err))
+		return
+	}
+
+	result := map[string]interface{}{
+		"name":        template.Name,
+		"description": template.Description,
+		"config":      s.sanitizeConfig(template.Config),
+		"tags":        template.Tags,
+		"is_builtin":  s.templateManager.IsBuiltinTemplate(template.Name),
+	}
+
+	s.writeSuccess(w, "Template retrieved successfully", result)
+}
+
+// handleCreateTemplate creates a new template
+func (s *Server) handleCreateTemplate(w http.ResponseWriter, r *http.Request) {
+	var requestData map[string]interface{}
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid JSON: %v", err))
+		return
+	}
+
+	// Extract template data
+	template, err := s.parseTemplateFromRequest(requestData)
+	if err != nil {
+		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid template data: %v", err))
+		return
+	}
+
+	// Check if template already exists
+	if s.templateManager.TemplateExists(template.Name) {
+		s.writeError(w, http.StatusConflict, "Template already exists")
+		return
+	}
+
+	// Prevent overwriting builtin templates
+	if s.templateManager.IsBuiltinTemplate(template.Name) {
+		s.writeError(w, http.StatusConflict, "Cannot overwrite builtin template")
+		return
+	}
+
+	// Save template
+	if err := s.templateManager.SaveTemplate(&template); err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to create template: %v", err))
+		return
+	}
+
+	s.writeSuccess(w, "Template created successfully", map[string]string{"name": template.Name})
+}
+
+// handleUpdateTemplate updates an existing template
+func (s *Server) handleUpdateTemplate(w http.ResponseWriter, r *http.Request, name string) {
+	// Check if template exists
+	if !s.templateManager.TemplateExists(name) {
+		s.writeError(w, http.StatusNotFound, "Template not found")
+		return
+	}
+
+	// Prevent updating builtin templates
+	if s.templateManager.IsBuiltinTemplate(name) {
+		s.writeError(w, http.StatusForbidden, "Cannot update builtin template")
+		return
+	}
+
+	var requestData map[string]interface{}
+	if err := json.NewDecoder(r.Body).Decode(&requestData); err != nil {
+		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid JSON: %v", err))
+		return
+	}
+
+	// Load existing template to preserve API key if needed
+	existingTemplate, err := s.templateManager.LoadTemplate(name)
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to load existing template: %v", err))
+		return
+	}
+
+	// Parse template data
+	template, err := s.parseTemplateFromRequest(requestData)
+	if err != nil {
+		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid template data: %v", err))
+		return
+	}
+
+	// Handle API key update - if the received API key looks sanitized, preserve the original
+	if configData, ok := requestData["config"].(map[string]interface{}); ok {
+		if apiKey, ok := configData["api_key"].(string); ok && strings.Contains(apiKey, "...") {
+			// This is a sanitized key being sent back, preserve the original
+			template.Config.APIKey = existingTemplate.Config.APIKey
+		}
+	}
+
+	// Ensure name matches URL parameter
+	template.Name = name
+
+	// Save template
+	if err := s.templateManager.SaveTemplate(&template); err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to update template: %v", err))
+		return
+	}
+
+	s.writeSuccess(w, "Template updated successfully", map[string]string{"name": template.Name})
+}
+
+// handleDeleteTemplate deletes a template
+func (s *Server) handleDeleteTemplate(w http.ResponseWriter, r *http.Request, name string) {
+	// Prevent deletion of builtin templates
+	if s.templateManager.IsBuiltinTemplate(name) {
+		s.writeError(w, http.StatusForbidden, "Cannot delete builtin template")
+		return
+	}
+
+	if err := s.templateManager.DeleteTemplate(name); err != nil {
+		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Failed to delete template: %v", err))
+		return
+	}
+
+	s.writeSuccess(w, "Template deleted successfully", map[string]string{"name": name})
+}
+
+// parseTemplateFromRequest converts request data to templates.Template
+func (s *Server) parseTemplateFromRequest(data map[string]interface{}) (templates.Template, error) {
+	template := templates.Template{}
+
+	// Parse basic fields
+	if name, ok := data["name"].(string); ok {
+		template.Name = name
+	} else {
+		return template, fmt.Errorf("name is required")
+	}
+
+	if desc, ok := data["description"].(string); ok {
+		template.Description = desc
+	}
+
+	if tags, ok := data["tags"].([]interface{}); ok {
+		template.Tags = make([]string, len(tags))
+		for i, tag := range tags {
+			if tagStr, ok := tag.(string); ok {
+				template.Tags[i] = tagStr
+			}
+		}
+	}
+
+	// Parse config
+	if configData, ok := data["config"].(map[string]interface{}); ok {
+		template.Config = s.parseConfig(configData)
+	} else {
+		// Use default config if not provided
+		template.Config = s.manager.GetEmptyConfig()
+	}
+
+	return template, nil
 }
