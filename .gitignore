@@ -52,3 +52,5 @@ yarn-error.log*
 
 
 .windsurf/
+
+scripts/github-release.sh
