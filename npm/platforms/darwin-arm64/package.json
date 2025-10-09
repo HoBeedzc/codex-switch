@@ -1,0 +1,14 @@
+{
+  "name": "@hobeeliu/codex-switch-darwin-arm64",
+  "version": "0.0.0",
+  "description": "macOS ARM64 binary for codex-switch",
+  "files": ["codex-switch"],
+  "os": ["darwin"],
+  "cpu": ["arm64"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HoBeedzc/codex-switch"
+  },
+  "author": "Hobee Liu",
+  "license": "MIT"
+}

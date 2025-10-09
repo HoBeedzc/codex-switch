@@ -1,0 +1,14 @@
+{
+  "name": "@hobeeliu/codex-switch-win32-x64",
+  "version": "0.0.0",
+  "description": "Windows x64 binary for codex-switch",
+  "files": ["codex-switch.exe"],
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HoBeedzc/codex-switch"
+  },
+  "author": "Hobee Liu",
+  "license": "MIT"
+}

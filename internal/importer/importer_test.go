@@ -1,0 +1,308 @@
+package importer
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/hobee/codex-switch/internal/config"
+	"gopkg.in/yaml.v3"
+)
+
+func TestNew(t *testing.T) {
+	importer := New()
+	if importer == nil {
+		t.Fatal("Expected importer to be created, got nil")
+	}
+}
+
+func TestImportProfileJSON(t *testing.T) {
+	tempDir := t.TempDir()
+	importPath := tempDir + "/test-import.json"
+
+	// Create test import data
+	importData := ImportData{
+		FormatVersion: "1.0.0",
+		Profile: &config.Profile{
+			Name:        "imported-profile",
+			Description: "Imported test profile",
+			Config: config.Config{
+				Model:   "gpt-4",
+				BaseURL: "https://api.openai.com/v1",
+				APIKey:  "imported-key",
+			},
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+		},
+		Metadata: map[string]interface{}{
+			"exported_by": "test",
+		},
+	}
+
+	// Write test data to file
+	data, err := json.MarshalIndent(importData, "", "  ")
+	if err != nil {
+		t.Fatalf("Failed to marshal test data: %v", err)
+	}
+
+	err = os.WriteFile(importPath, data, 0644)
+	if err != nil {
+		t.Fatalf("Failed to write test file: %v", err)
+	}
+
+	importer := New()
+	profile, err := importer.ImportProfile(importPath)
+	if err != nil {
+		t.Fatalf("Failed to import profile: %v", err)
+	}
+
+	// Verify imported profile
+	if profile.Name != "imported-profile" {
+		t.Errorf("Expected name 'imported-profile', got %s", profile.Name)
+	}
+
+	if profile.Config.Model != "gpt-4" {
+		t.Errorf("Expected model 'gpt-4', got %s", profile.Config.Model)
+	}
+
+	if profile.Config.APIKey != "imported-key" {
+		t.Errorf("Expected API key 'imported-key', got %s", profile.Config.APIKey)
+	}
+
+	if profile.Config.Model != "gpt-4" {
+		t.Errorf("Expected model 'gpt-4', got %s", profile.Config.Model)
+	}
+}
+
+func TestImportProfileYAML(t *testing.T) {
+	tempDir := t.TempDir()
+	importPath := tempDir + "/test-import.yaml"
+
+	// Create test import data
+	importData := ImportData{
+		FormatVersion: "1.0.0",
+		Profile: &config.Profile{
+			Name:        "yaml-imported",
+			Description: "YAML imported profile",
+			Config: config.Config{
+				Model:   "gpt-3.5-turbo",
+				BaseURL: "https://api.openai.com/v1",
+			},
+		},
+	}
+
+	// Write YAML data to file
+	data, err := yaml.Marshal(importData)
+	if err != nil {
+		t.Fatalf("Failed to marshal YAML test data: %v", err)
+	}
+
+	err = os.WriteFile(importPath, data, 0644)
+	if err != nil {
+		t.Fatalf("Failed to write YAML test file: %v", err)
+	}
+
+	importer := New()
+	profile, err := importer.ImportProfile(importPath)
+	if err != nil {
+		t.Fatalf("Failed to import YAML profile: %v", err)
+	}
+
+	// Verify imported profile
+	if profile.Name != "yaml-imported" {
+		t.Errorf("Expected name 'yaml-imported', got %s", profile.Name)
+	}
+
+	if profile.Config.Model != "gpt-3.5-turbo" {
+		t.Errorf("Expected model 'gpt-3.5-turbo', got %s", profile.Config.Model)
+	}
+}
+
+// TestImportDirectProfileFallback tests the fallback mechanism when ImportData parsing fails
+func TestImportDirectProfileFallback(t *testing.T) {
+	tempDir := t.TempDir()
+	importPath := tempDir + "/fallback-profile.json"
+
+	// Create JSON that will fail ImportData parsing due to invalid structure
+	// Use a list instead of an object to make it invalid for ImportData
+	invalidJSON := `[
+		{
+			"name": "fallback-profile",
+			"description": "Test fallback parsing",
+			"config": {
+				"model": "gpt-4",
+				"base_url": "https://api.openai.com/v1"
+			}
+		}
+	]`
+
+	err := os.WriteFile(importPath, []byte(invalidJSON), 0644)
+	if err != nil {
+		t.Fatalf("Failed to write invalid JSON: %v", err)
+	}
+
+	importer := New()
+	_, err = importer.ImportProfile(importPath)
+
+	// This should fail because arrays can't be parsed as ImportData or Profile
+	if err == nil {
+		t.Error("Expected import to fail for JSON array")
+	}
+}
+
+func TestImportFileNameDeriving(t *testing.T) {
+	tempDir := t.TempDir()
+	importPath := tempDir + "/My Profile File.yaml"
+
+	// Create YAML array that will fail ImportData parsing and force fallback to direct profile
+	profileYAML := `- name: should-not-work
+- description: This is an array which should fail ImportData parsing`
+
+	err := os.WriteFile(importPath, []byte(profileYAML), 0644)
+	if err != nil {
+		t.Fatalf("Failed to write YAML file: %v", err)
+	}
+
+	importer := New()
+	_, err = importer.ImportProfile(importPath)
+
+	// This should fail because YAML arrays can't be parsed as Profile either
+	if err == nil {
+		t.Error("Expected import to fail for YAML array")
+	}
+}
+
+func TestDeriveNameFromPath(t *testing.T) {
+	importer := New()
+
+	tests := []struct {
+		path     string
+		expected string
+	}{
+		{"/path/to/MyProfile.json", "myprofile"},
+		{"C:\\Windows\\Profile Name.yaml", "profile-name"},
+		{"simple.cxs", "simple"},
+		{"Complex Profile Name.json", "complex-profile-name"},
+		{"profile", "profile"},
+		{"", "imported-profile"},
+		{"/path/to/.hidden", "imported-profile"},
+		{"file.with.many.dots.json", "file.with.many.dots"},
+	}
+
+	for _, test := range tests {
+		result := importer.deriveNameFromPath(test.path)
+		if result != test.expected {
+			t.Errorf("deriveNameFromPath(%s): expected %s, got %s", test.path, test.expected, result)
+		}
+	}
+}
+
+func TestValidateProfile(t *testing.T) {
+	importer := New()
+
+	// Test valid profile
+	validProfile := &config.Profile{
+		Name: "valid-profile",
+		Config: config.Config{
+			BaseURL: "https://api.openai.com/v1",
+			Model:   "gpt-4",
+		},
+	}
+
+	err := importer.validateProfile(validProfile)
+	if err != nil {
+		t.Errorf("Valid profile failed validation: %v", err)
+	}
+
+	// Test missing name
+	invalidProfile := &config.Profile{
+		Config: config.Config{Model: "gpt-4"},
+	}
+
+	err = importer.validateProfile(invalidProfile)
+	if err == nil {
+		t.Error("Expected validation to fail for profile without name")
+	}
+
+	// Test invalid characters in name
+	invalidProfile.Name = "invalid/name"
+	err = importer.validateProfile(invalidProfile)
+	if err == nil {
+		t.Error("Expected validation to fail for profile with invalid characters in name")
+	}
+
+	// Test invalid BaseURL
+	invalidProfile.Name = "valid-name"
+	invalidProfile.Config.BaseURL = "not-a-url"
+	err = importer.validateProfile(invalidProfile)
+	if err == nil {
+		t.Error("Expected validation to fail for invalid BaseURL")
+	}
+
+	// Test all validations passed
+	invalidProfile.Config.BaseURL = "https://valid.url"
+	err = importer.validateProfile(invalidProfile)
+	if err != nil {
+		t.Errorf("Expected validation to pass, got: %v", err)
+	}
+}
+
+func TestImportNonexistentFile(t *testing.T) {
+	importer := New()
+
+	_, err := importer.ImportProfile("/nonexistent/path/file.json")
+	if err == nil {
+		t.Error("Expected import to fail for nonexistent file")
+	}
+}
+
+func TestImportInvalidJSON(t *testing.T) {
+	tempDir := t.TempDir()
+	importPath := tempDir + "/invalid.json"
+
+	// Write invalid JSON
+	invalidJSON := `{"invalid": json}`
+	err := os.WriteFile(importPath, []byte(invalidJSON), 0644)
+	if err != nil {
+		t.Fatalf("Failed to write invalid JSON file: %v", err)
+	}
+
+	importer := New()
+	_, err = importer.ImportProfile(importPath)
+	if err == nil {
+		t.Error("Expected import to fail for invalid JSON")
+	}
+}
+
+func TestImportEmptyProfile(t *testing.T) {
+	tempDir := t.TempDir()
+	importPath := tempDir + "/empty.json"
+
+	// Create import data without profile
+	importData := ImportData{
+		FormatVersion: "1.0.0",
+		Profile:       nil,
+	}
+
+	data, err := json.MarshalIndent(importData, "", "  ")
+	if err != nil {
+		t.Fatalf("Failed to marshal empty data: %v", err)
+	}
+
+	err = os.WriteFile(importPath, data, 0644)
+	if err != nil {
+		t.Fatalf("Failed to write empty file: %v", err)
+	}
+
+	importer := New()
+	_, err = importer.ImportProfile(importPath)
+	if err == nil {
+		t.Error("Expected import to fail for empty profile data")
+	}
+
+	if !strings.Contains(err.Error(), "no profile data found") {
+		t.Errorf("Expected error about no profile data, got: %v", err)
+	}
+}

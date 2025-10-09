@@ -1,0 +1,28 @@
+{
+  "name": "@hobeeliu/codex-switch",
+  "version": "0.0.0",
+  "description": "A CLI tool for managing Codex configuration profiles",
+  "bin": {
+    "codex-switch": "./bin/codex-switch.js"
+  },
+  "scripts": {
+    "postinstall": "node scripts/postinstall.js"
+  },
+  "optionalDependencies": {
+    "@hobeeliu/codex-switch-darwin-x64": "0.0.0",
+    "@hobeeliu/codex-switch-darwin-arm64": "0.0.0",
+    "@hobeeliu/codex-switch-linux-x64": "0.0.0",
+    "@hobeeliu/codex-switch-linux-arm64": "0.0.0",
+    "@hobeeliu/codex-switch-win32-x64": "0.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HoBeedzc/codex-switch"
+  },
+  "keywords": ["codex", "configuration", "profile", "cli", "switch", "ai", "openai"],
+  "author": "Hobee Liu",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "codex-switch-dev",
+  "version": "1.0.11",
+  "description": "Development package for codex-switch - A CLI tool for managing Codex configuration profiles",
+  "private": true,
+  "scripts": {
+    "test": "go test ./...",
+    "validate": "go fmt ./...",
+    "dev": "go run .",
+    "build": "go build -o codex-switch .",
+    "build:all": "bash -c 'GOOS=darwin GOARCH=amd64 go build -o codex-switch-darwin-amd64 . && GOOS=darwin GOARCH=arm64 go build -o codex-switch-darwin-arm64 . && GOOS=linux GOARCH=amd64 go build -o codex-switch-linux-amd64 . && GOOS=linux GOARCH=arm64 go build -o codex-switch-linux-arm64 . && GOOS=windows GOARCH=amd64 go build -o codex-switch-windows-amd64.exe .'",
+    "clean": "rm -f codex-switch*"
+  },
+  "keywords": [
+    "codex",
+    "configuration",
+    "profile",
+    "cli",
+    "switch",
+    "ai",
+    "openai"
+  ],
+  "author": "Hobee Liu",
+  "license": "MIT",
+  "homepage": "https://github.com/HoBeedzc/codex-switch#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HoBeedzc/codex-switch.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HoBeedzc/codex-switch/issues"
+  },
+  "engines": {
+    "go": ">=1.21"
+  },
+  "files": [
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "note": "For installation, use: npm install -g @hobeeliu/codex-switch"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@hobeeliu/codex-switch-linux-x64",
+  "version": "0.0.0",
+  "description": "Linux x64 binary for codex-switch",
+  "files": ["codex-switch"],
+  "os": ["linux"],
+  "cpu": ["x64"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HoBeedzc/codex-switch"
+  },
+  "author": "Hobee Liu",
+  "license": "MIT"
+}

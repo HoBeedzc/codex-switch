@@ -1,0 +1,217 @@
+name: Build and Release
+
+permissions:
+  contents: write
+  packages: write
+  actions: read
+  checks: write
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 1.0.5)'
+        required: true
+        type: string
+
+env:
+  GO_VERSION: '1.21'
+  NODE_VERSION: '18'
+
+jobs:
+  build:
+    name: Build Binaries
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        include:
+          - goos: darwin
+            goarch: amd64
+            platform: darwin-x64
+          - goos: darwin
+            goarch: arm64
+            platform: darwin-arm64
+          - goos: linux
+            goarch: amd64
+            platform: linux-x64
+          - goos: linux
+            goarch: arm64
+            platform: linux-arm64
+          - goos: windows
+            goarch: amd64
+            platform: win32-x64
+            ext: .exe
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Get version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION=${GITHUB_REF#refs/tags/v}
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+
+      - name: Build binary
+        run: |
+          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build \
+            -ldflags="-s -w" \
+            -o codex-switch-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }} \
+            .
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-switch-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: codex-switch-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Create Release
+        id: create_release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ needs.build.outputs.version }}
+          name: Release v${{ needs.build.outputs.version }}
+          body: |
+            ## What's Changed
+
+            Release v${{ needs.build.outputs.version }}
+
+            ### Installation
+
+            **Via npm (recommended):**
+            ```bash
+            npm install -g @hobeeliu/codex-switch
+            ```
+
+            **Via Go:**
+            ```bash
+            go install github.com/HoBeedzc/codex-switch@v${{ needs.build.outputs.version }}
+            ```
+
+            **Manual installation:**
+            Download the binary for your platform below.
+
+            ### Supported Platforms
+            - macOS (Intel & Apple Silicon)
+            - Linux (x64 & ARM64)
+            - Windows (x64)
+          files: |
+            codex-switch-*/codex-switch-*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  npm-publish:
+    name: Publish to npm
+    needs: [build, release]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+
+      - name: Prepare npm packages
+        run: |
+          cd npm
+          node scripts/prepare-packages.js ${{ needs.build.outputs.version }}
+
+      - name: Copy binaries to packages
+        run: |
+          # Copy binaries to their respective platform packages
+          cp codex-switch-darwin-amd64/codex-switch-darwin-amd64 npm-publish/darwin-x64/codex-switch
+          cp codex-switch-darwin-arm64/codex-switch-darwin-arm64 npm-publish/darwin-arm64/codex-switch
+          cp codex-switch-linux-amd64/codex-switch-linux-amd64 npm-publish/linux-x64/codex-switch
+          cp codex-switch-linux-arm64/codex-switch-linux-arm64 npm-publish/linux-arm64/codex-switch
+          cp codex-switch-windows-amd64/codex-switch-windows-amd64.exe npm-publish/win32-x64/codex-switch.exe
+
+          # Set executable permissions for Unix binaries
+          chmod +x npm-publish/darwin-x64/codex-switch
+          chmod +x npm-publish/darwin-arm64/codex-switch
+          chmod +x npm-publish/linux-x64/codex-switch
+          chmod +x npm-publish/linux-arm64/codex-switch
+
+      - name: Publish platform packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          platforms=("darwin-x64" "darwin-arm64" "linux-x64" "linux-arm64" "win32-x64")
+
+          for platform in "${platforms[@]}"; do
+            echo "Publishing @hobeeliu/codex-switch-$platform..."
+            cd npm-publish/$platform
+            npm publish --access public
+            cd ../..
+          done
+
+      - name: Publish main package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          cd npm-publish/main
+          echo "Publishing @hobeeliu/codex-switch..."
+          npm publish --access public
+
+  test-installation:
+    name: Test Installation
+    needs: npm-publish
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Wait for npm propagation
+        run: sleep 60
+
+      - name: Install package
+        run: npm install -g @hobeeliu/codex-switch
+
+      - name: Test installation
+        run: |
+          codex-switch --version
+          codex-switch --help

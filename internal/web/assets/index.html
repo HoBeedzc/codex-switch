@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="pragma" content="no-cache">
+    <meta http-equiv="expires" content="0">
+    <title>🎮 Codex Switch - Pixel Dashboard</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/styles.css?v=__CACHE_BUSTER__">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="header-left">
+                <h1 class="logo">
+                    <span class="logo-icon">🎮</span>
+                    CODEX SWITCH
+                </h1>
+                <div class="current-profile" id="currentProfile">
+                    <span class="current-label">Active:</span>
+                    <span class="current-name" id="currentProfileName">None</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refreshBtn" title="Refresh">
+                    <span class="btn-icon">🔄</span>
+                    REFRESH
+                </button>
+                <button class="btn btn-secondary" id="themeToggle" title="Toggle Theme">
+                    <span class="btn-icon">🌙</span>
+                    THEME
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-content">
+            <button class="nav-item active" data-tab="profiles">
+                <span class="nav-icon">💾</span>
+                PROFILES
+            </button>
+            <button class="nav-item" data-tab="templates">
+                <span class="nav-icon">📋</span>
+                TEMPLATES
+            </button>
+            <button class="nav-item" data-tab="history">
+                <span class="nav-icon">📊</span>
+                HISTORY
+            </button>
+            <button class="nav-item" data-tab="settings">
+                <span class="nav-icon">⚙️</span>
+                SETTINGS
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Profiles Tab -->
+        <div id="profiles" class="tab-content active">
+            <!-- Enhanced Dashboard Overview -->
+            <div class="dashboard-overview">
+                <!-- Status Overview Cards -->
+                <div class="dashboard-stats">
+                    <div class="stat-card enhanced" data-status="info">
+                        <div class="stat-icon">💾</div>
+                        <div class="stat-info">
+                            <div class="stat-label">TOTAL PROFILES</div>
+                            <div class="stat-value" id="totalProfiles">0</div>
+                            <div class="stat-trend" id="profilesTrend">+0 this week</div>
+                        </div>
+                        <div class="stat-status-indicator" id="profilesStatus"></div>
+                    </div>
+                    <div class="stat-card enhanced" data-status="success" id="activeProfileCard">
+                        <div class="stat-icon">⚡</div>
+                        <div class="stat-info">
+                            <div class="stat-label">ACTIVE PROFILE</div>
+                            <div class="stat-value" id="activeProfileStat">NONE</div>
+                            <div class="stat-trend" id="activeTrend">Ready to use</div>
+                        </div>
+                        <div class="stat-status-indicator" id="activeStatus"></div>
+                    </div>
+                    <div class="stat-card enhanced" data-status="warning">
+                        <div class="stat-icon">🎯</div>
+                        <div class="stat-info">
+                            <div class="stat-label">TEST SUCCESS</div>
+                            <div class="stat-value" id="testSuccessRate">--</div>
+                            <div class="stat-trend" id="testTrend">Last 24h</div>
+                        </div>
+                        <div class="stat-status-indicator" id="testStatus"></div>
+                    </div>
+                    <div class="stat-card enhanced" data-status="info">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-info">
+                            <div class="stat-label">LAST USED</div>
+                            <div class="stat-value" id="lastUsedStat">--</div>
+                            <div class="stat-trend" id="lastUsedTrend">Profile activity</div>
+                        </div>
+                        <div class="stat-status-indicator" id="lastUsedStatus"></div>
+                    </div>
+                    <div class="stat-card enhanced" data-status="success" id="systemStatusCard">
+                        <div class="stat-icon">🔧</div>
+                        <div class="stat-info">
+                            <div class="stat-label">SYSTEM STATUS</div>
+                            <div class="stat-value" id="systemStatus">READY</div>
+                            <div class="stat-trend" id="systemTrend">All systems go</div>
+                        </div>
+                        <div class="stat-status-indicator" id="systemStatusIndicator"></div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="dashboard-charts">
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3 class="chart-title">
+                                <span class="chart-icon">📈</span>
+                                USAGE FREQUENCY
+                            </h3>
+                            <div class="chart-controls">
+                                <button class="chart-btn" data-period="24h">24H</button>
+                                <button class="chart-btn active" data-period="7d">7D</button>
+                                <button class="chart-btn" data-period="30d">30D</button>
+                            </div>
+                        </div>
+                        <div class="chart-canvas-wrapper">
+                            <canvas id="usageChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3 class="chart-title">
+                                <span class="chart-icon">⚡</span>
+                                RESPONSE TIMES
+                            </h3>
+                            <div class="chart-legend" id="responseTimeLegend">
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background: var(--pixel-accent-green);"></div>
+                                    <span>Fast (&lt;200ms)</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background: var(--pixel-accent-orange);"></div>
+                                    <span>Medium (200-500ms)</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-color" style="background: var(--pixel-accent-red);"></div>
+                                    <span>Slow (&gt;500ms)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chart-canvas-wrapper">
+                            <canvas id="responseTimeChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-header">
+                <div class="search-section">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Search profiles..." class="search-input">
+                        <span class="search-icon">🔍</span>
+                    </div>
+                    <button class="btn btn-primary" id="newProfileBtn">
+                        <span class="btn-icon">➕</span>
+                        NEW PROFILE
+                    </button>
+                </div>
+            </div>
+            
+            <div class="profiles-grid" id="profilesGrid">
+                <!-- Profiles will be loaded here -->
+            </div>
+            
+            <div class="loading" id="loadingProfiles">Loading profiles...</div>
+            <div class="empty-state" id="emptyState" style="display: none;">
+                <div class="empty-icon">💾</div>
+                <h3>NO PROFILES FOUND</h3>
+                <p>Create your first profile to get started</p>
+                <button class="btn btn-primary" onclick="showCreateModal()">CREATE PROFILE</button>
+            </div>
+        </div>
+
+        <!-- Templates Tab -->
+        <div id="templates" class="tab-content">
+            <!-- Dashboard Stats Section -->
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-info">
+                        <div class="stat-label">TOTAL TEMPLATES</div>
+                        <div class="stat-value" id="totalTemplates">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🏭</div>
+                    <div class="stat-info">
+                        <div class="stat-label">BUILTIN</div>
+                        <div class="stat-value" id="builtinTemplatesStat">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔧</div>
+                    <div class="stat-info">
+                        <div class="stat-label">CUSTOM</div>
+                        <div class="stat-value" id="customTemplatesStat">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-info">
+                        <div class="stat-label">STATUS</div>
+                        <div class="stat-value" id="templatesStatus">READY</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-header">
+                <div class="search-section">
+                    <div class="search-box">
+                        <input type="text" id="searchTemplatesInput" placeholder="Search templates..." class="search-input">
+                        <span class="search-icon">🔍</span>
+                    </div>
+                    <button class="btn btn-primary" id="newTemplateBtn">
+                        <span class="btn-icon">➕</span>
+                        NEW TEMPLATE
+                    </button>
+                </div>
+            </div>
+            
+            <div class="profiles-grid" id="templatesGrid">
+                <!-- Templates will be loaded here -->
+            </div>
+            
+            <div class="loading" id="loadingTemplates">Loading templates...</div>
+            <div class="empty-state" id="emptyTemplatesState" style="display: none;">
+                <div class="empty-icon">📋</div>
+                <h3>NO TEMPLATES FOUND</h3>
+                <p>Create your first template to get started</p>
+                <button class="btn btn-primary" onclick="showCreateTemplateModal()">CREATE TEMPLATE</button>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history" class="tab-content">
+            <div class="content-header">
+                <h2>⏱️ USAGE HISTORY</h2>
+            </div>
+            <div class="history-list" id="historyList">
+                <!-- History will be loaded here -->
+            </div>
+            <div class="loading" id="loadingHistory">Loading history...</div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <div class="content-header">
+                <h2>🛠️ SETTINGS</h2>
+            </div>
+            <div class="settings-section">
+                <div class="setting-item">
+                    <label class="setting-label">🎨 THEME</label>
+                    <select class="setting-select" id="themeSelect">
+                        <option value="auto">Auto</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">🔄 AUTO-REFRESH</label>
+                    <input type="checkbox" class="setting-checkbox" id="autoRefresh" checked>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">📝 CREATE PROFILE</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <form id="profileForm" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">📛 PROFILE NAME *</label>
+                    <input type="text" id="profileName" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">📝 DESCRIPTION</label>
+                    <textarea id="profileDescription" class="form-input" rows="2"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🔑 API KEY *</label>
+                    <input type="password" id="apiKey" class="form-input" required>
+                    <button type="button" class="input-addon" id="toggleApiKey">👁️</button>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🌐 BASE URL</label>
+                    <input type="url" id="baseUrl" class="form-input" value="https://api.codex.com/v1">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🤖 MODEL</label>
+                    <select id="model" class="form-input">
+                        <option value="gpt-5-minimal">gpt-5-minimal — fastest responses with limited reasoning</option>
+                        <option value="gpt-5-low">gpt-5-low — balances speed with some reasoning</option>
+                        <option value="gpt-5-medium" selected>gpt-5-medium — default setting with balanced reasoning</option>
+                        <option value="gpt-5-high">gpt-5-high — maximizes reasoning depth for complex problems</option>
+                    </select>
+                </div>
+                
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelBtn">CANCEL</button>
+                <button type="button" class="btn btn-primary" id="saveBtn">
+                    <span class="btn-spinner" style="display: none;">⏳</span>
+                    <span class="btn-text">SAVE PROFILE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Template Modal -->
+    <div id="templateModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="templateModalTitle">📝 CREATE TEMPLATE</h3>
+                <button class="modal-close" id="templateModalClose">&times;</button>
+            </div>
+            <form id="templateForm" class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">📛 TEMPLATE NAME *</label>
+                    <input type="text" id="templateName" class="form-input" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">📝 DESCRIPTION</label>
+                    <textarea id="templateDescription" class="form-input" rows="2"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🔑 API KEY</label>
+                    <input type="password" id="templateApiKey" class="form-input">
+                    <button type="button" class="input-addon" id="toggleTemplateApiKey">👁️</button>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🌐 BASE URL</label>
+                    <input type="url" id="templateBaseUrl" class="form-input" value="https://api.openai.com/v1">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">🤖 MODEL</label>
+                    <select id="templateModel" class="form-input">
+                        <option value="gpt-5-minimal">gpt-5-minimal — fastest responses with limited reasoning</option>
+                        <option value="gpt-5-low">gpt-5-low — balances speed with some reasoning</option>
+                        <option value="gpt-5-medium">gpt-5-medium — default setting with balanced reasoning</option>
+                        <option value="gpt-5-high" selected>gpt-5-high — maximizes reasoning depth for complex problems</option>
+                    </select>
+                </div>
+                
+            </form>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="templateCancelBtn">CANCEL</button>
+                <button type="button" class="btn btn-primary" id="templateSaveBtn">
+                    <span class="btn-spinner" style="display: none;">⏳</span>
+                    <span class="btn-text">SAVE TEMPLATE</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content modal-small">
+            <div class="modal-header">
+                <h3 id="confirmTitle">⚠️ CONFIRM ACTION</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">Are you sure?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="confirmCancel">CANCEL</button>
+                <button type="button" class="btn btn-danger" id="confirmOk">CONFIRM</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toasts" class="toasts"></div>
+
+    <script src="/app.js?v=__CACHE_BUSTER__"></script>
+</body>
+</html>

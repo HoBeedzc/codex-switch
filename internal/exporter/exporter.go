@@ -1,0 +1,106 @@
+package exporter
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/hobee/codex-switch/internal/config"
+	"gopkg.in/yaml.v3"
+)
+
+type ExportData struct {
+	FormatVersion string          `json:"format_version" yaml:"format_version"`
+	ExportedAt    time.Time       `json:"exported_at" yaml:"exported_at"`
+	Profile       *config.Profile `json:"profile" yaml:"profile"`
+	Metadata      ExportMetadata  `json:"metadata" yaml:"metadata"`
+}
+
+type ExportMetadata struct {
+	ExportedBy     string `json:"exported_by" yaml:"exported_by"`
+	IncludeSecrets bool   `json:"include_secrets" yaml:"include_secrets"`
+	ToolVersion    string `json:"tool_version" yaml:"tool_version"`
+}
+
+type Exporter struct{}
+
+func New() *Exporter {
+	return &Exporter{}
+}
+
+func (e *Exporter) ExportProfile(profile *config.Profile, outputPath string, includeSecrets bool) error {
+	// Create a copy of the profile to avoid modifying the original
+	exportProfile := *profile
+
+	// Remove sensitive data if not including secrets
+	if !includeSecrets {
+		exportProfile.Config.APIKey = ""
+	}
+
+	// Create export data
+	exportData := ExportData{
+		FormatVersion: "1.0.0",
+		ExportedAt:    time.Now(),
+		Profile:       &exportProfile,
+		Metadata: ExportMetadata{
+			ExportedBy:     "codex-switch",
+			IncludeSecrets: includeSecrets,
+			ToolVersion:    "1.0.0",
+		},
+	}
+
+	// Determine format based on file extension
+	var data []byte
+	var err error
+
+	if isYAMLFile(outputPath) {
+		data, err = yaml.Marshal(exportData)
+	} else {
+		// Default to JSON for .cxs files
+		data, err = json.MarshalIndent(exportData, "", "  ")
+	}
+
+	if err != nil {
+		return fmt.Errorf("failed to marshal export data: %w", err)
+	}
+
+	// Write to file with appropriate permissions
+	fileMode := os.FileMode(0644)
+	if includeSecrets {
+		// Use secure permissions when exporting secrets
+		fileMode = 0600
+	}
+	if err := os.WriteFile(outputPath, data, fileMode); err != nil {
+		return fmt.Errorf("failed to write export file: %w", err)
+	}
+
+	return nil
+}
+
+func isYAMLFile(path string) bool {
+	return len(path) > 5 && (path[len(path)-5:] == ".yaml" || path[len(path)-4:] == ".yml")
+}
+
+func isSensitiveHeader(key string) bool {
+	sensitiveHeaders := []string{
+		"authorization",
+		"x-api-key",
+		"x-auth-token",
+		"bearer",
+		"token",
+		"secret",
+		"password",
+		"auth",
+	}
+
+	keyLower := strings.ToLower(key)
+	for _, sensitive := range sensitiveHeaders {
+		if strings.Contains(keyLower, sensitive) {
+			return true
+		}
+	}
+
+	return false
+}
