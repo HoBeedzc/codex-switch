@@ -10,7 +10,7 @@ var rootCmd = &cobra.Command{
 	Long: `Codex Switch is a CLI tool that allows you to manage multiple Codex configuration 
 profiles and switch between them effortlessly. Perfect for developers working with 
 different projects or environments that require different Codex settings.`,
-	Version: "1.0.11",
+	Version: "1.0.12",
 }
 
 func Execute() error {

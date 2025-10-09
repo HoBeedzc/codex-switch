@@ -2,7 +2,7 @@
 
 [中文 README](README.zh.md) | English
 
-[![npm version](https://badge.fury.io/js/codex-switch.svg)](https://badge.fury.io/js/codex-switch)
+[![npm version](https://badge.fury.io/js/%40hobeeliu%2Fcodex-switch.svg)](https://badge.fury.io/js/%40hobeeliu%2Fcodex-switch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 A powerful CLI tool for managing multiple Codex configuration profiles and seamlessly switching between different AI coding environments. Perfect for developers working with different projects, environments, or AI models that require distinct configurations.
@@ -25,19 +25,19 @@ A powerful CLI tool for managing multiple Codex configuration profiles and seaml
 ### Via npm (Recommended)
 
 ```bash
-npm install -g codex-switch
+npm install -g @hobeeliu/codex-switch
 ```
 
 ### Via Go
 
 ```bash
-go install github.com/hobee/codex-switch@latest
+go install github.com/HoBeedzc/codex-switch@latest
 ```
 
 ### From Source
 
 ```bash
-git clone https://github.com/hobee/codex-switch.git
+git clone https://github.com/HoBeedzc/codex-switch.git
 cd codex-switch
 npm run build
 npm install -g .
@@ -741,7 +741,7 @@ We welcome contributions! Here's how to get started:
 
 ```bash
 # Clone the repository
-git clone https://github.com/hobee/codex-switch.git
+git clone https://github.com/HoBeedzc/codex-switch.git
 cd codex-switch
 
 # Install Go dependencies
@@ -829,9 +829,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- 📚 [Documentation](https://github.com/hobee/codex-switch#readme)
-- 🐛 [Issue Tracker](https://github.com/hobee/codex-switch/issues)
-- 💬 [Discussions](https://github.com/hobee/codex-switch/discussions)
+- 📚 [Documentation](https://github.com/HoBeedzc/codex-switch#readme)
+- 🐛 [Issue Tracker](https://github.com/HoBeedzc/codex-switch/issues)
+- 💬 [Discussions](https://github.com/HoBeedzc/codex-switch/discussions)
 - 📧 [Email Support:Hobee.Liu@gmail.com](mailto:Hobee.Liu@gmail.com)
 
 ---

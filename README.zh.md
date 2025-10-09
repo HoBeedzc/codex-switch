@@ -22,19 +22,19 @@
 ### 使用 npm（推荐）
 
 ```bash
-npm install -g codex-switch
+npm install -g @hobeeliu/codex-switch
 ```
 
 ### 使用 Go
 
 ```bash
-go install github.com/hobee/codex-switch@latest
+go install github.com/HoBeedzc/codex-switch@latest
 ```
 
 ### 从源码安装
 
 ```bash
-git clone https://github.com/hobee/codex-switch.git
+git clone https://github.com/HoBeedzc/codex-switch.git
 cd codex-switch
 npm run build
 npm install -g .
@@ -725,7 +725,7 @@ cat ~/.codex-switch/profiles/my-profile.yaml
 
 ```bash
 # 克隆仓库
-git clone https://github.com/hobee/codex-switch.git
+git clone https://github.com/HoBeedzc/codex-switch.git
 cd codex-switch
 
 # 安装 Go 依赖
@@ -813,9 +813,9 @@ codex-switch/
 
 ## 📞 支持
 
-- 📚 文档：[Documentation](https://github.com/hobee/codex-switch#readme)
-- 🐛 问题追踪：[Issues](https://github.com/hobee/codex-switch/issues)
-- 💬 讨论区：[Discussions](https://github.com/hobee/codex-switch/discussions)
+- 📚 文档：[Documentation](https://github.com/HoBeedzc/codex-switch#readme)
+- 🐛 问题追踪：[Issues](https://github.com/HoBeedzc/codex-switch/issues)
+- 💬 讨论区：[Discussions](https://github.com/HoBeedzc/codex-switch/discussions)
 - 📧 邮件支持：[Email:Hobee.Liu@gmail.com](mailto:Hobee.Liu@gmail.com)
 
 ---

@@ -1,6 +1,6 @@
 {
-  "name": "codex-switch-dev",
-  "version": "1.0.11",
+  "name": "@hobeeliu/codex-switch-dev",
+  "version": "1.0.12",
   "description": "Development package for codex-switch - A CLI tool for managing Codex configuration profiles",
   "private": true,
   "scripts": {
@@ -41,5 +41,5 @@
     "registry": "https://registry.npmjs.org/",
     "access": "public"
   },
-  "note": "For installation, use: npm install -g @hobeeliu/codex-switch"
+  "note": "For installation, use: npm install -g @hobeeliu/codex-switch-dev"
 }
