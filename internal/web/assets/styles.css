@@ -315,6 +315,22 @@ body {
     font-size: var(--pixel-font-size-md);
 }
 
+/* Search Results Counter */
+.search-results {
+    padding: var(--pixel-spacing-xs) var(--pixel-spacing-sm);
+    background: var(--pixel-bg-tertiary);
+    border: 1px solid var(--pixel-border-primary);
+    border-radius: 4px;
+    margin-left: var(--pixel-spacing-sm);
+}
+
+.search-results-text {
+    color: var(--pixel-text-secondary);
+    font-size: var(--pixel-font-size-xs);
+    font-family: var(--pixel-font);
+    white-space: nowrap;
+}
+
 /* Pixel Buttons */
 .btn {
     display: inline-flex;

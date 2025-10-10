@@ -72,6 +72,21 @@ fs.writeFileSync(
   JSON.stringify(mainPackageJson, null, 2) + '\n'
 );
 
+// Copy README.md and LICENSE from project root
+const projectRoot = path.join(__dirname, '..', '..');
+const readmePath = path.join(projectRoot, 'README.md');
+const licensePath = path.join(projectRoot, 'LICENSE');
+
+if (fs.existsSync(readmePath)) {
+  fs.copyFileSync(readmePath, path.join(mainTarget, 'README.md'));
+  console.log('✓ Copied README.md to main package');
+}
+
+if (fs.existsSync(licensePath)) {
+  fs.copyFileSync(licensePath, path.join(mainTarget, 'LICENSE'));
+  console.log('✓ Copied LICENSE to main package');
+}
+
 console.log(`✓ Prepared @hobeeliu/codex-switch v${version}`);
 console.log(`\n🎉 All packages prepared for version ${version}`);
 console.log('\nNext steps:');

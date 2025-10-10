@@ -42,13 +42,15 @@ const elements = {
     
     // Profiles tab
     searchInput: document.getElementById('searchInput'),
+    searchResults: document.getElementById('searchResults'),
     newProfileBtn: document.getElementById('newProfileBtn'),
     profilesGrid: document.getElementById('profilesGrid'),
     loadingProfiles: document.getElementById('loadingProfiles'),
     emptyState: document.getElementById('emptyState'),
-    
+
     // Templates tab
     searchTemplatesInput: document.getElementById('searchTemplatesInput'),
+    searchTemplatesResults: document.getElementById('searchTemplatesResults'),
     newTemplateBtn: document.getElementById('newTemplateBtn'),
     templatesGrid: document.getElementById('templatesGrid'),
     loadingTemplates: document.getElementById('loadingTemplates'),
@@ -571,24 +573,62 @@ function updateCardStatusColors(currentProfile, testSuccessRate) {
 }
 
 function renderProfiles(profilesToRender) {
+    // Apply search filter with enhanced matching
     const filteredProfiles = profilesToRender.filter(profile => {
         const searchTerm = elements.searchInput.value.toLowerCase();
+        if (!searchTerm) return true;
+
         return profile.name.toLowerCase().includes(searchTerm) ||
-               (profile.description && profile.description.toLowerCase().includes(searchTerm));
+               (profile.description && profile.description.toLowerCase().includes(searchTerm)) ||
+               (profile.config.model && profile.config.model.toLowerCase().includes(searchTerm)) ||
+               (profile.tags && profile.tags.some(tag => tag.toLowerCase().includes(searchTerm))) ||
+               (profile.config.base_url && profile.config.base_url.toLowerCase().includes(searchTerm)) ||
+               (profile.is_current && 'active'.includes(searchTerm)) ||
+               (profile.is_current && 'current'.includes(searchTerm));
     });
-    
+
     // Update dashboard stats whenever profiles are rendered
     updateDashboardStats(elements.currentProfileName.textContent !== 'None' ? elements.currentProfileName.textContent : null);
-    
+
+    // Update search results count
+    const searchTerm = elements.searchInput.value;
+    if (searchTerm && elements.searchResults) {
+        elements.searchResults.style.display = 'block';
+        const resultsText = elements.searchResults.querySelector('.search-results-text');
+        if (resultsText) {
+            resultsText.textContent = `Found ${filteredProfiles.length} of ${profilesToRender.length} profiles`;
+        }
+    } else if (elements.searchResults) {
+        elements.searchResults.style.display = 'none';
+    }
+
     if (filteredProfiles.length === 0) {
         elements.profilesGrid.style.display = 'none';
         elements.emptyState.style.display = 'block';
+
+        // Update empty state message for search results
+        const emptyState = elements.emptyState;
+        if (elements.searchInput.value) {
+            emptyState.innerHTML = `
+                <div class="empty-icon">🔍</div>
+                <h3>NO PROFILES FOUND</h3>
+                <p>No profiles match your search "${sanitizeHtml(elements.searchInput.value)}"</p>
+                <button class="btn btn-secondary" onclick="document.getElementById('searchInput').value=''; loadProfiles();">CLEAR SEARCH</button>
+            `;
+        } else {
+            emptyState.innerHTML = `
+                <div class="empty-icon">💾</div>
+                <h3>NO PROFILES FOUND</h3>
+                <p>Create your first profile to get started</p>
+                <button class="btn btn-primary" onclick="showCreateModal()">CREATE PROFILE</button>
+            `;
+        }
         return;
     }
-    
+
     elements.emptyState.style.display = 'none';
     elements.profilesGrid.style.display = 'grid';
-    
+
     elements.profilesGrid.innerHTML = filteredProfiles.map(profile => `
         <div class="profile-card ${profile.is_current ? 'active' : ''}" data-profile="${sanitizeHtml(profile.name)}">
             <div class="profile-header">
@@ -603,7 +643,6 @@ function renderProfiles(profilesToRender) {
                     <button class="profile-menu-btn" data-profile-name="${sanitizeHtml(profile.name)}">⋮</button>
                 </div>
             </div>
-            
             <div class="profile-details">
                 <div class="profile-detail">
                     <span class="profile-detail-label">Model:</span>
@@ -614,9 +653,9 @@ function renderProfiles(profilesToRender) {
                     <span class="profile-detail-value">${formatTimeAgo(profile.updated_at)}</span>
                 </div>
             </div>
-            
+
             <div class="profile-actions">
-                ${profile.is_current ? 
+                ${profile.is_current ?
                     '<button class="btn btn-success btn-sm" disabled><span class="btn-icon">✅</span>Active</button>' :
                     `<button class="btn btn-primary btn-sm" onclick="activateProfile('${sanitizeHtml(profile.name)}')"><span class="btn-icon">🔄</span>Use</button>`
                 }
@@ -824,16 +863,58 @@ function updateTemplateStats() {
 }
 
 function renderTemplates(templatesToRender) {
-    if (templatesToRender.length === 0) {
+    // Apply search filter
+    const filteredTemplates = templatesToRender.filter(template => {
+        const searchTerm = elements.searchTemplatesInput.value.toLowerCase();
+        if (!searchTerm) return true;
+
+        return template.name.toLowerCase().includes(searchTerm) ||
+               (template.description && template.description.toLowerCase().includes(searchTerm)) ||
+               (template.config.model && template.config.model.toLowerCase().includes(searchTerm)) ||
+               (template.is_builtin && 'builtin'.includes(searchTerm)) ||
+               (!template.is_builtin && 'custom'.includes(searchTerm));
+    });
+
+    // Update search results count
+    const templateSearchTerm = elements.searchTemplatesInput.value;
+    if (templateSearchTerm && elements.searchTemplatesResults) {
+        elements.searchTemplatesResults.style.display = 'block';
+        const resultsText = elements.searchTemplatesResults.querySelector('.search-results-text');
+        if (resultsText) {
+            resultsText.textContent = `Found ${filteredTemplates.length} of ${templatesToRender.length} templates`;
+        }
+    } else if (elements.searchTemplatesResults) {
+        elements.searchTemplatesResults.style.display = 'none';
+    }
+
+    if (filteredTemplates.length === 0) {
         elements.templatesGrid.style.display = 'none';
         elements.emptyTemplatesState.style.display = 'block';
+
+        // Update empty state message for search results
+        const emptyState = elements.emptyTemplatesState;
+        if (elements.searchTemplatesInput.value) {
+            emptyState.innerHTML = `
+                <div class="empty-icon">🔍</div>
+                <h3>NO TEMPLATES FOUND</h3>
+                <p>No templates match your search "${sanitizeHtml(elements.searchTemplatesInput.value)}"</p>
+                <button class="btn btn-secondary" onclick="document.getElementById('searchTemplatesInput').value=''; loadTemplates();">CLEAR SEARCH</button>
+            `;
+        } else {
+            emptyState.innerHTML = `
+                <div class="empty-icon">📋</div>
+                <h3>NO TEMPLATES FOUND</h3>
+                <p>Create your first template to get started</p>
+                <button class="btn btn-primary" onclick="showCreateTemplateModal()">CREATE TEMPLATE</button>
+            `;
+        }
         return;
     }
 
     elements.templatesGrid.style.display = 'grid';
     elements.emptyTemplatesState.style.display = 'none';
 
-    const html = templatesToRender.map(template => `
+    const html = filteredTemplates.map(template => `
         <div class="profile-card ${template.is_builtin ? 'builtin' : ''}" data-template="${sanitizeHtml(template.name)}">
             <div class="profile-header">
                 <div class="profile-info">

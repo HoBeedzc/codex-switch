@@ -164,8 +164,11 @@
             <div class="content-header">
                 <div class="search-section">
                     <div class="search-box">
-                        <input type="text" id="searchInput" placeholder="Search profiles..." class="search-input">
+                        <input type="text" id="searchInput" placeholder="Search profiles by name, model, tags, or 'active'..." class="search-input">
                         <span class="search-icon">🔍</span>
+                    </div>
+                    <div class="search-results" id="searchResults" style="display: none;">
+                        <span class="search-results-text"></span>
                     </div>
                     <button class="btn btn-primary" id="newProfileBtn">
                         <span class="btn-icon">➕</span>
@@ -224,8 +227,11 @@
             <div class="content-header">
                 <div class="search-section">
                     <div class="search-box">
-                        <input type="text" id="searchTemplatesInput" placeholder="Search templates..." class="search-input">
+                        <input type="text" id="searchTemplatesInput" placeholder="Search templates by name, model, or type (builtin/custom)..." class="search-input">
                         <span class="search-icon">🔍</span>
+                    </div>
+                    <div class="search-results" id="searchTemplatesResults" style="display: none;">
+                        <span class="search-results-text"></span>
                     </div>
                     <button class="btn btn-primary" id="newTemplateBtn">
                         <span class="btn-icon">➕</span>
