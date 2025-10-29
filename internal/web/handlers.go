@@ -519,26 +519,140 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Create tester and run test
-	profileTester := tester.New(30 * time.Second)
-
-	// Test connectivity
-	testResult, err := profileTester.TestConnectivity(&profile.Config)
-	if err != nil {
-		s.writeError(w, http.StatusInternalServerError, fmt.Sprintf("Test failed: %v", err))
+	// Basic validation
+	if profile.Config.BaseURL == "" {
+		s.writeError(w, http.StatusBadRequest, "Base URL is not configured")
 		return
 	}
 
+	// Create tester and run comprehensive tests
+	profileTester := tester.New(30 * time.Second)
+
 	result := map[string]interface{}{
-		"profile":     name,
-		"success":     testResult.StatusCode >= 200 && testResult.StatusCode < 300,
-		"status_code": testResult.StatusCode,
-		"duration":    testResult.Duration.Milliseconds(),
-		"message":     "Configuration test completed",
-		"timestamp":   time.Now(),
+		"profile":   name,
+		"timestamp": time.Now(),
+		"tests":     make(map[string]interface{}),
 	}
 
-	s.writeSuccess(w, "Test completed", result)
+	// Test 1: Connectivity & Authentication
+	if profile.Config.APIKey != "" {
+		// Test with authentication (includes connectivity check)
+		authResult, err := profileTester.TestAuthentication(&profile.Config)
+		if err != nil {
+			result["tests"].(map[string]interface{})["connectivity_auth"] = map[string]interface{}{
+				"success":  false,
+				"error":    err.Error(),
+				"duration": 0,
+			}
+			result["success"] = false
+			result["message"] = fmt.Sprintf("Connectivity/Authentication test failed: %v", err)
+			s.writeSuccess(w, "Test completed with errors", result)
+			return
+		}
+
+		if authResult.StatusCode == 401 {
+			result["tests"].(map[string]interface{})["connectivity_auth"] = map[string]interface{}{
+				"success":     false,
+				"error":       "Invalid API key",
+				"status_code": 401,
+				"duration":    authResult.Duration.Milliseconds(),
+			}
+			result["success"] = false
+			result["message"] = "Authentication failed: invalid API key"
+			s.writeSuccess(w, "Test completed with errors", result)
+			return
+		}
+
+		result["tests"].(map[string]interface{})["connectivity_auth"] = map[string]interface{}{
+			"success":     true,
+			"status_code": authResult.StatusCode,
+			"duration":    authResult.Duration.Milliseconds(),
+		}
+	} else {
+		// No API key, test basic connectivity only
+		connResult, err := profileTester.TestConnectivity(&profile.Config)
+		if err != nil {
+			result["tests"].(map[string]interface{})["connectivity"] = map[string]interface{}{
+				"success":  false,
+				"error":    err.Error(),
+				"duration": 0,
+			}
+			result["success"] = false
+			result["message"] = fmt.Sprintf("Connectivity test failed: %v", err)
+			result["warning"] = "API key is not configured"
+			s.writeSuccess(w, "Test completed with errors", result)
+			return
+		}
+
+		result["tests"].(map[string]interface{})["connectivity"] = map[string]interface{}{
+			"success":     true,
+			"status_code": connResult.StatusCode,
+			"duration":    connResult.Duration.Milliseconds(),
+		}
+		result["warning"] = "API key is not configured - tested basic connectivity only"
+	}
+
+	// Test 2: Model availability (warning only)
+	if profile.Config.Model != "" {
+		modelResult, err := profileTester.TestModel(&profile.Config)
+		if err != nil {
+			result["tests"].(map[string]interface{})["model_availability"] = map[string]interface{}{
+				"success": false,
+				"warning": fmt.Sprintf("Model '%s' may not be available", profile.Config.Model),
+				"error":   err.Error(),
+			}
+		} else {
+			result["tests"].(map[string]interface{})["model_availability"] = map[string]interface{}{
+				"success":     true,
+				"status_code": modelResult.StatusCode,
+				"duration":    modelResult.Duration.Milliseconds(),
+			}
+		}
+	}
+
+	// Test 3: End-to-end test with codex CLI
+	if profile.Config.APIKey != "" {
+		e2eResult, err := profileTester.TestEndToEnd(&profile.Config, false)
+		if err != nil {
+			// If codex CLI not found, show warning instead of failing
+			if strings.Contains(err.Error(), "codex CLI not found") {
+				result["tests"].(map[string]interface{})["end_to_end"] = map[string]interface{}{
+					"success": false,
+					"skipped": true,
+					"warning": "codex CLI not found in PATH",
+				}
+			} else {
+				result["tests"].(map[string]interface{})["end_to_end"] = map[string]interface{}{
+					"success": false,
+					"error":   err.Error(),
+				}
+				result["success"] = false
+				result["message"] = fmt.Sprintf("End-to-end test failed: %v", err)
+				s.writeSuccess(w, "Test completed with errors", result)
+				return
+			}
+		} else {
+			// Extract first line of response
+			response := ""
+			if e2eResult.Body != "" {
+				lines := strings.Split(strings.TrimSpace(e2eResult.Body), "\n")
+				if len(lines) > 0 {
+					response = lines[0]
+				}
+			}
+
+			result["tests"].(map[string]interface{})["end_to_end"] = map[string]interface{}{
+				"success":  true,
+				"duration": e2eResult.Duration.Milliseconds(),
+				"response": response,
+			}
+		}
+	}
+
+	result["success"] = true
+	result["message"] = "All tests passed"
+
+	s.writeSuccess(w, "Test completed successfully", result)
 }
 
 // handleImport handles profile import

@@ -1420,3 +1420,1236 @@ body {
 .profile-card.builtin .profile-name {
     color: var(--pixel-accent-blue);
 }
+
+/* ========================================
+   MICRO INTERACTIONS - Enhanced UX
+   ======================================== */
+
+/* Enhanced Button Hover & Click Effects */
+.btn {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Ripple effect container */
+.btn::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.4);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+
+.btn:active::before {
+    width: 300px;
+    height: 300px;
+}
+
+/* Enhanced Primary Button */
+.btn-primary {
+    transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(76, 158, 247, 0.4);
+    background: #3a8bdb;
+}
+
+.btn-primary:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 2px 4px rgba(76, 158, 247, 0.3);
+}
+
+/* Enhanced Secondary Button */
+.btn-secondary {
+    transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+    border-color: var(--pixel-accent-blue);
+}
+
+.btn-secondary:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* Enhanced Danger Button */
+.btn-danger {
+    transition: all 0.2s ease;
+}
+
+.btn-danger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(234, 107, 93, 0.4);
+    background: #d95a4d;
+}
+
+.btn-danger:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 2px 4px rgba(234, 107, 93, 0.3);
+}
+
+/* Enhanced Success Button */
+.btn-success {
+    transition: all 0.2s ease;
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(106, 196, 137, 0.4);
+    background: #5ab378;
+}
+
+.btn-success:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 2px 4px rgba(106, 196, 137, 0.3);
+}
+
+/* Button Loading State */
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    transform: none !important;
+}
+
+.btn:disabled:hover {
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* ========================================
+   SUCCESS / FAILURE ANIMATIONS
+   ======================================== */
+
+/* Success Animation */
+@keyframes successPulse {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(106, 196, 137, 0.7);
+    }
+    50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(106, 196, 137, 0);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(106, 196, 137, 0);
+    }
+}
+
+@keyframes successCheckmark {
+    0% {
+        transform: scale(0) rotate(0deg);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1.2) rotate(10deg);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+@keyframes successShake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-2px); }
+    20%, 40%, 60%, 80% { transform: translateX(2px); }
+}
+
+/* Failure Animation */
+@keyframes failureShake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+@keyframes failurePulse {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(234, 107, 93, 0.7);
+    }
+    50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(234, 107, 93, 0);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(234, 107, 93, 0);
+    }
+}
+
+@keyframes failureX {
+    0% {
+        transform: scale(0) rotate(-45deg);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1.2) rotate(-50deg);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1) rotate(-45deg);
+        opacity: 1;
+    }
+}
+
+/* Apply animations to elements */
+.success-animation {
+    animation: successPulse 0.6s ease-out;
+}
+
+.failure-animation {
+    animation: failureShake 0.5s ease-out;
+}
+
+/* Toast animations with entrance effects */
+.toast.success {
+    animation: pixelSlideIn 0.3s ease, successPulse 0.6s ease 0.3s;
+}
+
+.toast.error {
+    animation: pixelSlideIn 0.3s ease, failureShake 0.5s ease 0.3s;
+}
+
+/* ========================================
+   CARD MICRO INTERACTIONS
+   ======================================== */
+
+/* Enhanced Profile Card Interactions */
+.profile-card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+}
+
+.profile-card:hover {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    border-color: var(--pixel-accent-blue);
+}
+
+.profile-card:active {
+    transform: translateY(-2px) scale(1.01);
+    transition: all 0.1s ease;
+}
+
+/* Profile Card Glow Effect on Hover */
+.profile-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(76, 158, 247, 0.1) 0%,
+                transparent 50%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    border-radius: 8px;
+}
+
+.profile-card:hover::after {
+    opacity: 1;
+}
+
+/* Active Profile Card Enhancement */
+.profile-card.active {
+    animation: activeCardPulse 2s ease-in-out infinite;
+}
+
+@keyframes activeCardPulse {
+    0%, 100% {
+        box-shadow: 0 0 0 2px var(--pixel-accent-blue);
+    }
+    50% {
+        box-shadow: 0 0 0 2px var(--pixel-accent-blue), 0 0 20px rgba(76, 158, 247, 0.3);
+    }
+}
+
+/* Profile Status Indicator Animation */
+.profile-status.active {
+    animation: statusBlink 2s ease-in-out infinite;
+}
+
+@keyframes statusBlink {
+    0%, 100% {
+        box-shadow: 0 0 4px var(--pixel-success);
+        opacity: 1;
+    }
+    50% {
+        box-shadow: 0 0 8px var(--pixel-success), 0 0 12px var(--pixel-success);
+        opacity: 0.8;
+    }
+}
+
+/* ========================================
+   INPUT & FORM INTERACTIONS
+   ======================================== */
+
+/* Enhanced Input Focus */
+.form-input,
+.form-select,
+.search-input {
+    transition: all 0.2s ease;
+}
+
+.form-input:focus,
+.form-select:focus,
+.search-input:focus {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(76, 158, 247, 0.15), 0 0 0 3px rgba(76, 158, 247, 0.1);
+}
+
+/* Input typing effect */
+.form-input:not(:placeholder-shown),
+.search-input:not(:placeholder-shown) {
+    border-color: var(--pixel-accent-green);
+}
+
+/* ========================================
+   NAVIGATION MICRO INTERACTIONS
+   ======================================== */
+
+/* Enhanced Nav Item */
+.nav-item {
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.nav-item::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 4px;
+    background: var(--pixel-accent-blue);
+    transition: all 0.3s ease;
+    transform: translateX(-50%);
+}
+
+.nav-item:hover::after {
+    width: 80%;
+}
+
+.nav-item.active::after {
+    width: 100%;
+}
+
+/* Nav Icon Bounce on Hover */
+.nav-item:hover .nav-icon {
+    animation: iconBounce 0.5s ease;
+}
+
+@keyframes iconBounce {
+    0%, 100% { transform: translateY(0); }
+    25% { transform: translateY(-3px); }
+    50% { transform: translateY(0); }
+    75% { transform: translateY(-1px); }
+}
+
+/* ========================================
+   MODAL MICRO INTERACTIONS
+   ======================================== */
+
+/* Modal Entrance Animation */
+.modal.active {
+    animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.modal.active .modal-content {
+    animation: modalSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes modalSlideUp {
+    from {
+        transform: translateY(50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* Modal Close Button */
+.modal-close {
+    transition: all 0.2s ease;
+}
+
+.modal-close:hover {
+    transform: rotate(90deg) scale(1.1);
+    color: var(--pixel-danger);
+    background: rgba(234, 107, 93, 0.1);
+}
+
+.modal-close:active {
+    transform: rotate(90deg) scale(0.95);
+}
+
+/* ========================================
+   STAT CARD INTERACTIONS
+   ======================================== */
+
+/* Enhanced Stat Card Hover */
+.stat-card.enhanced {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.stat-card.enhanced:hover {
+    transform: translateY(-4px) scale(1.02);
+}
+
+.stat-card.enhanced:hover .stat-icon {
+    animation: iconPulse 0.6s ease;
+}
+
+@keyframes iconPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+/* ========================================
+   CONTEXT MENU INTERACTIONS
+   ======================================== */
+
+/* Context Menu Entrance */
+.context-menu {
+    animation: contextMenuSlide 0.2s ease;
+}
+
+@keyframes contextMenuSlide {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.context-menu-item {
+    transition: all 0.15s ease;
+}
+
+.context-menu-item:hover {
+    transform: translateX(4px);
+}
+
+.context-menu-icon {
+    transition: transform 0.2s ease;
+}
+
+.context-menu-item:hover .context-menu-icon {
+    transform: scale(1.2);
+}
+
+/* ========================================
+   LOADING & PROGRESS INDICATORS
+   ======================================== */
+
+/* Enhanced Spinner Animation */
+@keyframes spinEnhanced {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.btn-spinner {
+    animation: spinEnhanced 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Skeleton Loading Animation */
+@keyframes skeletonLoading {
+    0% {
+        background-position: -200px 0;
+    }
+    100% {
+        background-position: calc(200px + 100%) 0;
+    }
+}
+
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--pixel-bg-tertiary) 0px,
+        var(--pixel-bg-quaternary) 40px,
+        var(--pixel-bg-tertiary) 80px
+    );
+    background-size: 200px 100%;
+    animation: skeletonLoading 1.5s ease-in-out infinite;
+}
+
+/* ========================================
+   UTILITY CLASSES FOR ANIMATIONS
+   ======================================== */
+
+/* Shake animation for errors */
+.shake {
+    animation: failureShake 0.5s ease;
+}
+
+/* Pulse animation for attention */
+.pulse {
+    animation: successPulse 0.6s ease;
+}
+
+/* Bounce animation */
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.bounce {
+    animation: bounce 0.6s ease;
+}
+
+/* Fade in animation */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+/* Scale in animation */
+@keyframes scaleIn {
+    from {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.scale-in {
+    animation: scaleIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Slide in from right */
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.slide-in-right {
+    animation: slideInRight 0.3s ease;
+}
+
+/* ========================================
+   IMPORT/EXPORT STYLES
+   ======================================== */
+
+/* Import Drop Zone */
+.import-drop-zone {
+    position: relative;
+    min-height: 300px;
+    border: 3px dashed var(--pixel-border-primary);
+    border-radius: 12px;
+    background: var(--pixel-bg-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.import-drop-zone:hover {
+    border-color: var(--pixel-accent-blue);
+    background: var(--pixel-bg-quaternary);
+}
+
+.drop-zone-content {
+    text-align: center;
+    padding: var(--pixel-spacing-xl);
+    z-index: 1;
+}
+
+.drop-zone-icon {
+    font-size: 4rem;
+    margin-bottom: var(--pixel-spacing-md);
+    animation: iconFloat 3s ease-in-out infinite;
+}
+
+@keyframes iconFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.drop-zone-title {
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-lg);
+    color: var(--pixel-text-primary);
+    margin: var(--pixel-spacing-md) 0;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.drop-zone-text {
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-xs);
+    color: var(--pixel-text-secondary);
+    margin: var(--pixel-spacing-sm) 0;
+}
+
+.drop-zone-divider {
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-xs);
+    color: var(--pixel-text-muted);
+    margin: var(--pixel-spacing-lg) 0;
+    position: relative;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.drop-zone-divider::before,
+.drop-zone-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40%;
+    height: 1px;
+    background: var(--pixel-border-secondary);
+}
+
+.drop-zone-divider::before {
+    right: 60%;
+}
+
+.drop-zone-divider::after {
+    left: 60%;
+}
+
+/* Drop Zone Overlay */
+.drop-zone-overlay {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(76, 158, 247, 0.1);
+    border: 3px solid var(--pixel-accent-blue);
+    border-radius: 12px;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    animation: pulseOverlay 1s infinite;
+}
+
+@keyframes pulseOverlay {
+    0%, 100% {
+        background: rgba(76, 158, 247, 0.1);
+        border-width: 3px;
+    }
+    50% {
+        background: rgba(76, 158, 247, 0.2);
+        border-width: 4px;
+    }
+}
+
+.drop-zone-overlay-content {
+    text-align: center;
+}
+
+.drop-zone-icon-large {
+    font-size: 6rem;
+    animation: dropBounce 0.5s ease-in-out infinite;
+}
+
+@keyframes dropBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-20px) scale(1.1); }
+}
+
+.drop-zone-overlay p {
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-lg);
+    color: var(--pixel-accent-blue);
+    margin-top: var(--pixel-spacing-md);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+/* Import Progress */
+.import-progress {
+    padding: var(--pixel-spacing-xl);
+    text-align: center;
+}
+
+.progress-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pixel-spacing-sm);
+    margin-bottom: var(--pixel-spacing-lg);
+}
+
+.progress-icon {
+    font-size: 1.5rem;
+    animation: spin 1s linear infinite;
+}
+
+.progress-text {
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-sm);
+    color: var(--pixel-text-primary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 24px;
+    background: var(--pixel-bg-tertiary);
+    border: 2px solid var(--pixel-border-primary);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg,
+        var(--pixel-accent-blue),
+        var(--pixel-accent-green));
+    transition: width 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(255, 255, 255, 0.3),
+        transparent);
+    animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* Export Options */
+.export-options {
+    margin-bottom: var(--pixel-spacing-xl);
+}
+
+.export-option-header {
+    padding: var(--pixel-spacing-md);
+    background: var(--pixel-bg-tertiary);
+    border: 1px solid var(--pixel-border-secondary);
+    border-radius: 8px 8px 0 0;
+    border-bottom: 2px solid var(--pixel-border-primary);
+}
+
+.export-profiles-list {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--pixel-border-secondary);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    background: var(--pixel-bg-secondary);
+}
+
+.export-profile-item {
+    display: flex;
+    align-items: center;
+    gap: var(--pixel-spacing-sm);
+    padding: var(--pixel-spacing-md);
+    border-bottom: 1px solid var(--pixel-border-primary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.export-profile-item:last-child {
+    border-bottom: none;
+}
+
+.export-profile-item:hover {
+    background: var(--pixel-bg-tertiary);
+}
+
+.export-profile-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--pixel-accent-blue);
+}
+
+.export-profile-name {
+    flex: 1;
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-xs);
+    color: var(--pixel-text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.export-profile-model {
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-xs);
+    color: var(--pixel-text-secondary);
+    background: var(--pixel-bg-quaternary);
+    padding: var(--pixel-spacing-xs) var(--pixel-spacing-sm);
+    border: 1px solid var(--pixel-border-secondary);
+    border-radius: 4px;
+}
+
+/* Export Settings */
+.export-settings {
+    padding: var(--pixel-spacing-lg);
+    background: var(--pixel-bg-tertiary);
+    border: 1px solid var(--pixel-border-secondary);
+    border-radius: 8px;
+}
+
+.export-setting {
+    margin-bottom: var(--pixel-spacing-md);
+}
+
+.export-setting:last-child {
+    margin-bottom: 0;
+}
+
+.export-label {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--pixel-spacing-sm);
+    cursor: pointer;
+    font-family: var(--pixel-font);
+    font-size: var(--pixel-font-size-xs);
+}
+
+.export-checkbox {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    cursor: pointer;
+    accent-color: var(--pixel-accent-blue);
+}
+
+.export-label-text {
+    flex: 1;
+    color: var(--pixel-text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+}
+
+.export-hint {
+    display: block;
+    margin-top: var(--pixel-spacing-xs);
+    font-size: var(--pixel-font-size-xs);
+    color: var(--pixel-text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    font-style: italic;
+}
+
+/* Scrollbar for export list */
+.export-profiles-list::-webkit-scrollbar {
+    width: 8px;
+}
+
+.export-profiles-list::-webkit-scrollbar-track {
+    background: var(--pixel-bg-tertiary);
+}
+
+.export-profiles-list::-webkit-scrollbar-thumb {
+    background: var(--pixel-border-secondary);
+    border-radius: 4px;
+}
+
+.export-profiles-list::-webkit-scrollbar-thumb:hover {
+    background: var(--pixel-accent-blue);
+}
+
+/* Import/Export Button Enhancements */
+#importBtn:hover,
+#batchExportBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(76, 158, 247, 0.3);
+}
+
+#importBtn .btn-icon,
+#batchExportBtn .btn-icon {
+    transition: transform 0.3s ease;
+}
+
+#importBtn:hover .btn-icon {
+    animation: downloadBounce 0.6s ease infinite;
+}
+
+#batchExportBtn:hover .btn-icon {
+    animation: uploadBounce 0.6s ease infinite;
+}
+
+@keyframes downloadBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(4px); }
+}
+
+@keyframes uploadBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .import-drop-zone {
+        min-height: 250px;
+    }
+
+    .drop-zone-icon {
+        font-size: 3rem;
+    }
+
+    .drop-zone-icon-large {
+        font-size: 4rem;
+    }
+
+    .export-profiles-list {
+        max-height: 200px;
+    }
+
+    .export-profile-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .export-profile-model {
+        margin-left: 26px;
+    }
+}
+
+/* ========================================
+   SKELETON LOADING SCREENS
+   ======================================== */
+
+/* Skeleton Loader Container */
+.skeleton-loader {
+    animation: fadeIn 0.3s ease;
+}
+
+/* Base Skeleton Card */
+.skeleton-card {
+    background: var(--pixel-bg-secondary);
+    border: 1px solid var(--pixel-border-primary);
+    border-radius: 8px;
+    padding: var(--pixel-spacing-lg);
+    margin-bottom: var(--pixel-spacing-lg);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Skeleton Header */
+.skeleton-header {
+    display: flex;
+    gap: var(--pixel-spacing-md);
+    margin-bottom: var(--pixel-spacing-md);
+}
+
+.skeleton-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--pixel-bg-tertiary);
+    position: relative;
+    overflow: hidden;
+}
+
+.skeleton-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pixel-spacing-sm);
+}
+
+/* Skeleton Text Elements */
+.skeleton-text {
+    height: 16px;
+    background: var(--pixel-bg-tertiary);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+}
+
+.skeleton-title {
+    width: 60%;
+    height: 18px;
+}
+
+.skeleton-subtitle {
+    width: 80%;
+    height: 14px;
+}
+
+.skeleton-detail {
+    width: 100%;
+    height: 14px;
+    margin-bottom: var(--pixel-spacing-xs);
+}
+
+.skeleton-timestamp {
+    width: 80px;
+    height: 14px;
+}
+
+/* Skeleton Details */
+.skeleton-details {
+    margin-bottom: var(--pixel-spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--pixel-spacing-sm);
+}
+
+/* Skeleton Actions */
+.skeleton-actions {
+    display: flex;
+    gap: var(--pixel-spacing-sm);
+}
+
+.skeleton-button {
+    flex: 1;
+    height: 36px;
+    background: var(--pixel-bg-tertiary);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Shimmer Animation Effect */
+.skeleton-avatar::after,
+.skeleton-text::after,
+.skeleton-button::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -150%;
+    width: 150%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.2) 50%,
+        transparent 100%
+    );
+    animation: skeletonShimmer 2s infinite;
+}
+
+@keyframes skeletonShimmer {
+    0% {
+        left: -150%;
+    }
+    100% {
+        left: 150%;
+    }
+}
+
+/* Dark Theme Skeleton Adjustments */
+[data-theme="dark"] .skeleton-avatar::after,
+[data-theme="dark"] .skeleton-text::after,
+[data-theme="dark"] .skeleton-button::after {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.1) 50%,
+        transparent 100%
+    );
+}
+
+/* Skeleton History Item */
+.skeleton-history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--pixel-spacing-md);
+    background: var(--pixel-bg-secondary);
+    border: 2px solid var(--pixel-border-primary);
+    border-radius: var(--pixel-radius);
+    margin-bottom: var(--pixel-spacing-sm);
+}
+
+.skeleton-history-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pixel-spacing-xs);
+}
+
+/* Pulse Animation (Alternative Style) */
+@keyframes skeletonPulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+}
+
+/* Optional: Add pulse effect to skeleton cards */
+.skeleton-card.pulse {
+    animation: skeletonPulse 2s ease-in-out infinite;
+}
+
+/* Skeleton Stat Cards (for Dashboard) */
+.skeleton-stat-card {
+    background: var(--pixel-bg-secondary);
+    border: 2px solid var(--pixel-border-primary);
+    border-radius: 12px;
+    padding: var(--pixel-spacing-lg);
+    display: flex;
+    align-items: center;
+    gap: var(--pixel-spacing-md);
+    position: relative;
+    overflow: hidden;
+}
+
+.skeleton-stat-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+    background: var(--pixel-bg-tertiary);
+    position: relative;
+    overflow: hidden;
+}
+
+.skeleton-stat-icon::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -150%;
+    width: 150%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.2) 50%,
+        transparent 100%
+    );
+    animation: skeletonShimmer 2s infinite;
+}
+
+.skeleton-stat-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pixel-spacing-xs);
+}
+
+/* Staggered Animation for Multiple Skeletons */
+.skeleton-card:nth-child(1) {
+    animation-delay: 0s;
+}
+
+.skeleton-card:nth-child(2) {
+    animation-delay: 0.1s;
+}
+
+.skeleton-card:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+.skeleton-card:nth-child(4) {
+    animation-delay: 0.3s;
+}
+
+.skeleton-history-item:nth-child(1) { animation-delay: 0s; }
+.skeleton-history-item:nth-child(2) { animation-delay: 0.1s; }
+.skeleton-history-item:nth-child(3) { animation-delay: 0.2s; }
+.skeleton-history-item:nth-child(4) { animation-delay: 0.3s; }
+.skeleton-history-item:nth-child(5) { animation-delay: 0.4s; }
+
+/* Responsive Skeleton Adjustments */
+@media (max-width: 768px) {
+    .skeleton-avatar {
+        width: 40px;
+        height: 40px;
+    }
+
+    .skeleton-title {
+        width: 70%;
+    }
+
+    .skeleton-subtitle {
+        width: 90%;
+    }
+
+    .skeleton-actions {
+        flex-direction: column;
+    }
+
+    .skeleton-button {
+        height: 32px;
+    }
+
+    .skeleton-history-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--pixel-spacing-sm);
+    }
+
+    .skeleton-timestamp {
+        align-self: flex-end;
+    }
+}
+
+/* Fade-in animation for content after skeleton */
+@keyframes contentFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.profiles-grid.loaded,
+.history-list.loaded {
+    animation: contentFadeIn 0.4s ease;
+}

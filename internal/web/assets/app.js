@@ -46,6 +46,7 @@ const elements = {
     newProfileBtn: document.getElementById('newProfileBtn'),
     profilesGrid: document.getElementById('profilesGrid'),
     loadingProfiles: document.getElementById('loadingProfiles'),
+    skeletonProfiles: document.getElementById('skeletonProfiles'),
     emptyState: document.getElementById('emptyState'),
 
     // Templates tab
@@ -54,11 +55,13 @@ const elements = {
     newTemplateBtn: document.getElementById('newTemplateBtn'),
     templatesGrid: document.getElementById('templatesGrid'),
     loadingTemplates: document.getElementById('loadingTemplates'),
+    skeletonTemplates: document.getElementById('skeletonTemplates'),
     emptyTemplatesState: document.getElementById('emptyTemplatesState'),
-    
+
     // History tab
     historyList: document.getElementById('historyList'),
     loadingHistory: document.getElementById('loadingHistory'),
+    skeletonHistory: document.getElementById('skeletonHistory'),
     
     // Settings
     themeSelect: document.getElementById('themeSelect'),
@@ -348,25 +351,37 @@ function switchTab(tabName) {
 // Profile Management
 async function loadProfiles() {
     if (isLoading) return;
-    
+
     isLoading = true;
-    elements.loadingProfiles.style.display = 'block';
+    // Show skeleton screen instead of simple loading text
+    if (elements.skeletonProfiles) {
+        elements.skeletonProfiles.style.display = 'block';
+    }
     elements.profilesGrid.style.display = 'none';
+    elements.profilesGrid.classList.remove('loaded');
     elements.emptyState.style.display = 'none';
-    
+
     try {
         const response = await API.getProfiles();
         profiles = response.data || [];
-        
+
         await updateCurrentProfile();
         renderProfiles(profiles);
-        
+
+        // Add loaded class for fade-in animation
+        setTimeout(() => {
+            elements.profilesGrid.classList.add('loaded');
+        }, 50);
+
     } catch (error) {
         console.error('Failed to load profiles:', error);
         showToast('Failed to load profiles: ' + error.message, 'error');
     } finally {
         isLoading = false;
-        elements.loadingProfiles.style.display = 'none';
+        // Hide skeleton screen
+        if (elements.skeletonProfiles) {
+            elements.skeletonProfiles.style.display = 'none';
+        }
     }
 }
 
@@ -643,6 +658,7 @@ function renderProfiles(profilesToRender) {
                     <button class="profile-menu-btn" data-profile-name="${sanitizeHtml(profile.name)}">⋮</button>
                 </div>
             </div>
+
             <div class="profile-details">
                 <div class="profile-detail">
                     <span class="profile-detail-label">Model:</span>
@@ -832,10 +848,14 @@ async function saveProfile() {
 // Template Functions
 async function loadTemplates() {
     if (isLoading) return;
-    
+
     isLoading = true;
-    elements.loadingTemplates.style.display = 'block';
+    // Show skeleton screen instead of simple loading text
+    if (elements.skeletonTemplates) {
+        elements.skeletonTemplates.style.display = 'block';
+    }
     elements.templatesGrid.style.display = 'none';
+    elements.templatesGrid.classList.remove('loaded');
     elements.emptyTemplatesState.style.display = 'none';
 
     try {
@@ -843,12 +863,20 @@ async function loadTemplates() {
         templates = response.data;
         renderTemplates(templates);
         updateTemplateStats();
+
+        // Add loaded class for fade-in animation
+        setTimeout(() => {
+            elements.templatesGrid.classList.add('loaded');
+        }, 50);
     } catch (error) {
         console.error('Failed to load templates:', error);
         showToast('Failed to load templates', 'error');
     } finally {
         isLoading = false;
-        elements.loadingTemplates.style.display = 'none';
+        // Hide skeleton screen
+        if (elements.skeletonTemplates) {
+            elements.skeletonTemplates.style.display = 'none';
+        }
     }
 }
 
@@ -1110,13 +1138,17 @@ function showConfirm(title, message) {
 
 // History Management
 async function loadHistory() {
-    elements.loadingHistory.style.display = 'block';
+    // Show skeleton screen instead of simple loading text
+    if (elements.skeletonHistory) {
+        elements.skeletonHistory.style.display = 'block';
+    }
     elements.historyList.innerHTML = '';
-    
+    elements.historyList.classList.remove('loaded');
+
     try {
         const response = await API.getHistory();
         const history = response.data || [];
-        
+
         if (history.length === 0) {
             elements.historyList.innerHTML = '<div class="empty-state">No history found</div>';
         } else {
@@ -1130,12 +1162,20 @@ async function loadHistory() {
                 </div>
             `).join('');
         }
-        
+
+        // Add loaded class for fade-in animation
+        setTimeout(() => {
+            elements.historyList.classList.add('loaded');
+        }, 50);
+
     } catch (error) {
         console.error('Failed to load history:', error);
         elements.historyList.innerHTML = '<div class="empty-state">Failed to load history</div>';
     } finally {
-        elements.loadingHistory.style.display = 'none';
+        // Hide skeleton screen
+        if (elements.skeletonHistory) {
+            elements.skeletonHistory.style.display = 'none';
+        }
     }
 }
 
@@ -1518,10 +1558,8 @@ document.addEventListener('DOMContentLoaded', async function() {
             const templateName = e.target.getAttribute('data-template-name');
             
             if (profileName) {
-                console.log('Profile menu clicked for:', profileName);
                 showProfileMenu(e, profileName);
             } else if (templateName) {
-                console.log('Template menu clicked for:', templateName);
                 showTemplateMenu(e, templateName);
             }
         }
@@ -1582,7 +1620,6 @@ window.showCreateTemplateModal = showCreateTemplateModal;
 
 // Profile and Template Menu Functions
 function showProfileMenu(event, profileName) {
-    console.log('showProfileMenu called with:', event, profileName);
     event.preventDefault();
     event.stopPropagation();
     
@@ -1635,7 +1672,6 @@ function showProfileMenu(event, profileName) {
 }
 
 function showTemplateMenu(event, templateName) {
-    console.log('showTemplateMenu called with:', event, templateName);
     event.preventDefault();
     event.stopPropagation();
     
@@ -1709,3 +1745,397 @@ window.removeContextMenu = function() {
     const menu = document.querySelector('.context-menu');
     if (menu) menu.remove();
 };
+
+// ========================================
+// IMPORT/EXPORT FUNCTIONALITY
+// ========================================
+
+// Import Modal Management
+function showImportModal() {
+    const modal = document.getElementById('importModal');
+    const dropZone = document.getElementById('importDropZone');
+    const progress = document.getElementById('importProgress');
+
+    // Reset modal state
+    dropZone.style.display = 'block';
+    progress.style.display = 'none';
+
+    modal.classList.add('active');
+}
+
+function hideImportModal() {
+    const modal = document.getElementById('importModal');
+    modal.classList.remove('active');
+}
+
+// Drag and Drop Functionality
+function setupImportDragDrop() {
+    const dropZone = document.getElementById('importDropZone');
+    const overlay = document.getElementById('dropZoneOverlay');
+    const fileInput = document.getElementById('fileInput');
+
+    // Prevent default drag behaviors
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+        document.body.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    // Highlight drop zone when dragging over it
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => {
+            overlay.style.display = 'flex';
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, () => {
+            overlay.style.display = 'none';
+        }, false);
+    });
+
+    // Handle dropped files
+    dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            handleFileUpload(files[0]);
+        }
+    }, false);
+
+    // File input button
+    document.getElementById('selectFileBtn').addEventListener('click', () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFileUpload(e.target.files[0]);
+        }
+    });
+}
+
+// Handle file upload
+async function handleFileUpload(file) {
+    // Validate file type
+    if (!file.name.endsWith('.cxs')) {
+        showToast('Invalid file type. Please select a .cxs file.', 'error');
+        return;
+    }
+
+    // Show progress
+    const dropZone = document.getElementById('importDropZone');
+    const progress = document.getElementById('importProgress');
+    const progressText = document.getElementById('importProgressText');
+    const progressFill = document.getElementById('importProgressFill');
+
+    dropZone.style.display = 'none';
+    progress.style.display = 'block';
+    progressText.textContent = 'Uploading...';
+    progressFill.style.width = '30%';
+
+    try {
+        // Create form data
+        const formData = new FormData();
+        formData.append('file', file);
+
+        progressText.textContent = 'Processing...';
+        progressFill.style.width = '60%';
+
+        // Upload file
+        const response = await fetch('/api/import', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-Token': csrfToken
+            },
+            body: formData
+        });
+
+        progressFill.style.width = '90%';
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Import failed');
+        }
+
+        const data = await response.json();
+
+        progressText.textContent = 'Complete!';
+        progressFill.style.width = '100%';
+
+        // Show success message
+        let message = `Profile "${data.data.profile_name}" imported successfully`;
+        if (data.data.renamed) {
+            message += ` (renamed from "${data.data.original_name}")`;
+        }
+
+        showToast(message, 'success');
+
+        // Close modal and refresh profiles
+        setTimeout(() => {
+            hideImportModal();
+            loadProfiles();
+        }, 1000);
+
+    } catch (error) {
+        console.error('Import failed:', error);
+        progressText.textContent = 'Import failed';
+        progressFill.style.width = '0%';
+        showToast('Failed to import profile: ' + error.message, 'error');
+
+        // Reset after delay
+        setTimeout(() => {
+            dropZone.style.display = 'block';
+            progress.style.display = 'none';
+        }, 2000);
+    }
+}
+
+// Batch Export Modal Management
+function showBatchExportModal() {
+    const modal = document.getElementById('batchExportModal');
+    const profilesList = document.getElementById('exportProfilesList');
+
+    // Populate profiles list
+    profilesList.innerHTML = profiles.map(profile => `
+        <label class="export-profile-item">
+            <input type="checkbox"
+                   class="export-profile-checkbox"
+                   value="${sanitizeHtml(profile.name)}"
+                   ${profile.is_current ? 'checked' : ''}>
+            <span class="export-profile-name">
+                ${profile.is_current ? '⚡ ' : ''}${sanitizeHtml(profile.name)}
+            </span>
+            <span class="export-profile-model">${sanitizeHtml(profile.config.model || 'N/A')}</span>
+        </label>
+    `).join('');
+
+    // Reset checkboxes
+    document.getElementById('selectAllProfiles').checked = false;
+    document.getElementById('includeSecrets').checked = false;
+
+    modal.classList.add('active');
+}
+
+function hideBatchExportModal() {
+    const modal = document.getElementById('batchExportModal');
+    modal.classList.remove('active');
+}
+
+// Setup batch export controls
+function setupBatchExportControls() {
+    const selectAllCheckbox = document.getElementById('selectAllProfiles');
+    const exportBtn = document.getElementById('batchExportConfirmBtn');
+    const cancelBtn = document.getElementById('batchExportCancelBtn');
+
+    // Select all functionality
+    selectAllCheckbox.addEventListener('change', (e) => {
+        const checkboxes = document.querySelectorAll('.export-profile-checkbox');
+        checkboxes.forEach(cb => cb.checked = e.target.checked);
+    });
+
+    // Export button
+    exportBtn.addEventListener('click', handleBatchExport);
+
+    // Cancel button
+    cancelBtn.addEventListener('click', hideBatchExportModal);
+}
+
+// Handle batch export
+async function handleBatchExport() {
+    const selectedCheckboxes = document.querySelectorAll('.export-profile-checkbox:checked');
+    const includeSecrets = document.getElementById('includeSecrets').checked;
+    const exportBtn = document.getElementById('batchExportConfirmBtn');
+    const spinner = exportBtn.querySelector('.btn-spinner');
+    const text = exportBtn.querySelector('.btn-text');
+
+    if (selectedCheckboxes.length === 0) {
+        showToast('Please select at least one profile to export', 'warning');
+        return;
+    }
+
+    // Show loading state
+    spinner.style.display = 'inline-block';
+    text.textContent = 'Exporting...';
+    exportBtn.disabled = true;
+
+    try {
+        const profileNames = Array.from(selectedCheckboxes).map(cb => cb.value);
+
+        // Export each profile
+        for (let i = 0; i < profileNames.length; i++) {
+            const profileName = profileNames[i];
+            text.textContent = `Exporting ${i + 1}/${profileNames.length}`;
+
+            // Construct download URL with secrets parameter
+            const url = `/api/export/${encodeURIComponent(profileName)}?include_secrets=${includeSecrets}`;
+
+            // Create a temporary link to trigger download
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${profileName}.cxs`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // Small delay between downloads to avoid browser blocking
+            if (i < profileNames.length - 1) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+        }
+
+        showToast(`Successfully exported ${profileNames.length} profile(s)`, 'success');
+
+        // Close modal
+        setTimeout(() => {
+            hideBatchExportModal();
+        }, 500);
+
+    } catch (error) {
+        console.error('Export failed:', error);
+        showToast('Failed to export profiles: ' + error.message, 'error');
+    } finally {
+        // Reset loading state
+        spinner.style.display = 'none';
+        text.textContent = 'EXPORT SELECTED';
+        exportBtn.disabled = false;
+    }
+}
+
+// Single profile export (for context menu)
+async function exportProfile(name) {
+    try {
+        const response = await showExportOptionsDialog(name);
+        if (!response) return;
+
+        const includeSecrets = response.includeSecrets;
+        const url = `/api/export/${encodeURIComponent(name)}?include_secrets=${includeSecrets}`;
+
+        // Trigger download
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${name}.cxs`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        showToast(`Profile "${name}" exported successfully`, 'success');
+
+    } catch (error) {
+        console.error('Export failed:', error);
+        showToast('Failed to export profile: ' + error.message, 'error');
+    }
+}
+
+// Show export options dialog
+function showExportOptionsDialog(profileName) {
+    return new Promise((resolve) => {
+        const modal = document.createElement('div');
+        modal.className = 'modal active';
+        modal.innerHTML = `
+            <div class="modal-content modal-small">
+                <div class="modal-header">
+                    <h3>📤 EXPORT PROFILE</h3>
+                </div>
+                <div class="modal-body">
+                    <p>Export profile: <strong>${sanitizeHtml(profileName)}</strong></p>
+                    <div class="export-setting" style="margin-top: 16px;">
+                        <label class="export-label">
+                            <input type="checkbox" id="singleExportSecrets" class="export-checkbox">
+                            <span class="export-label-text">
+                                🔐 INCLUDE API KEYS & SECRETS
+                                <small class="export-hint">Warning: Only enable if sharing with trusted parties</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="exportDialogCancel">CANCEL</button>
+                    <button type="button" class="btn btn-primary" id="exportDialogConfirm">EXPORT</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        const cleanup = () => {
+            modal.remove();
+        };
+
+        modal.querySelector('#exportDialogCancel').addEventListener('click', () => {
+            cleanup();
+            resolve(null);
+        });
+
+        modal.querySelector('#exportDialogConfirm').addEventListener('click', () => {
+            const includeSecrets = document.getElementById('singleExportSecrets').checked;
+            cleanup();
+            resolve({ includeSecrets });
+        });
+
+        // Close on backdrop click
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                cleanup();
+                resolve(null);
+            }
+        });
+    });
+}
+
+// Initialize import/export functionality
+document.addEventListener('DOMContentLoaded', () => {
+    // Get buttons
+    const importBtn = document.getElementById('importBtn');
+    const batchExportBtn = document.getElementById('batchExportBtn');
+    const importModalClose = document.getElementById('importModalClose');
+    const batchExportModalClose = document.getElementById('batchExportModalClose');
+    const importModal = document.getElementById('importModal');
+    const batchExportModal = document.getElementById('batchExportModal');
+
+    // Setup event listeners
+    if (importBtn) {
+        importBtn.addEventListener('click', showImportModal);
+    }
+
+    if (batchExportBtn) {
+        batchExportBtn.addEventListener('click', showBatchExportModal);
+    }
+
+    if (importModalClose) {
+        importModalClose.addEventListener('click', hideImportModal);
+    }
+
+    if (batchExportModalClose) {
+        batchExportModalClose.addEventListener('click', hideBatchExportModal);
+    }
+
+    // Close modals on backdrop click
+    if (importModal) {
+        importModal.addEventListener('click', (e) => {
+            if (e.target === importModal) {
+                hideImportModal();
+            }
+        });
+    }
+
+    if (batchExportModal) {
+        batchExportModal.addEventListener('click', (e) => {
+            if (e.target === batchExportModal) {
+                hideBatchExportModal();
+            }
+        });
+    }
+
+    // Setup drag and drop
+    setupImportDragDrop();
+
+    // Setup batch export controls
+    setupBatchExportControls();
+});
+
+// Export global functions
+window.exportProfile = exportProfile;

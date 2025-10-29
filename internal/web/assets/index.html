@@ -174,14 +174,95 @@
                         <span class="btn-icon">➕</span>
                         NEW PROFILE
                     </button>
+                    <button class="btn btn-secondary" id="importBtn">
+                        <span class="btn-icon">📥</span>
+                        IMPORT
+                    </button>
+                    <button class="btn btn-secondary" id="batchExportBtn">
+                        <span class="btn-icon">📤</span>
+                        EXPORT
+                    </button>
                 </div>
             </div>
             
+            <!-- Skeleton Loader for Profiles -->
+            <div class="skeleton-loader" id="skeletonProfiles" style="display: none;">
+                <div class="profiles-grid">
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-avatar"></div>
+                            <div class="skeleton-info">
+                                <div class="skeleton-text skeleton-title"></div>
+                                <div class="skeleton-text skeleton-subtitle"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-details">
+                            <div class="skeleton-text skeleton-detail"></div>
+                            <div class="skeleton-text skeleton-detail"></div>
+                        </div>
+                        <div class="skeleton-actions">
+                            <div class="skeleton-button"></div>
+                            <div class="skeleton-button"></div>
+                        </div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-avatar"></div>
+                            <div class="skeleton-info">
+                                <div class="skeleton-text skeleton-title"></div>
+                                <div class="skeleton-text skeleton-subtitle"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-details">
+                            <div class="skeleton-text skeleton-detail"></div>
+                            <div class="skeleton-text skeleton-detail"></div>
+                        </div>
+                        <div class="skeleton-actions">
+                            <div class="skeleton-button"></div>
+                            <div class="skeleton-button"></div>
+                        </div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-avatar"></div>
+                            <div class="skeleton-info">
+                                <div class="skeleton-text skeleton-title"></div>
+                                <div class="skeleton-text skeleton-subtitle"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-details">
+                            <div class="skeleton-text skeleton-detail"></div>
+                            <div class="skeleton-text skeleton-detail"></div>
+                        </div>
+                        <div class="skeleton-actions">
+                            <div class="skeleton-button"></div>
+                            <div class="skeleton-button"></div>
+                        </div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-avatar"></div>
+                            <div class="skeleton-info">
+                                <div class="skeleton-text skeleton-title"></div>
+                                <div class="skeleton-text skeleton-subtitle"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-details">
+                            <div class="skeleton-text skeleton-detail"></div>
+                            <div class="skeleton-text skeleton-detail"></div>
+                        </div>
+                        <div class="skeleton-actions">
+                            <div class="skeleton-button"></div>
+                            <div class="skeleton-button"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="profiles-grid" id="profilesGrid">
                 <!-- Profiles will be loaded here -->
             </div>
-            
-            <div class="loading" id="loadingProfiles">Loading profiles...</div>
+
             <div class="empty-state" id="emptyState" style="display: none;">
                 <div class="empty-icon">💾</div>
                 <h3>NO PROFILES FOUND</h3>
@@ -240,11 +321,67 @@
                 </div>
             </div>
             
+            <!-- Skeleton Loader for Templates -->
+            <div class="skeleton-loader" id="skeletonTemplates" style="display: none;">
+                <div class="profiles-grid">
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-avatar"></div>
+                            <div class="skeleton-info">
+                                <div class="skeleton-text skeleton-title"></div>
+                                <div class="skeleton-text skeleton-subtitle"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-details">
+                            <div class="skeleton-text skeleton-detail"></div>
+                            <div class="skeleton-text skeleton-detail"></div>
+                        </div>
+                        <div class="skeleton-actions">
+                            <div class="skeleton-button"></div>
+                            <div class="skeleton-button"></div>
+                        </div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-avatar"></div>
+                            <div class="skeleton-info">
+                                <div class="skeleton-text skeleton-title"></div>
+                                <div class="skeleton-text skeleton-subtitle"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-details">
+                            <div class="skeleton-text skeleton-detail"></div>
+                            <div class="skeleton-text skeleton-detail"></div>
+                        </div>
+                        <div class="skeleton-actions">
+                            <div class="skeleton-button"></div>
+                            <div class="skeleton-button"></div>
+                        </div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-header">
+                            <div class="skeleton-avatar"></div>
+                            <div class="skeleton-info">
+                                <div class="skeleton-text skeleton-title"></div>
+                                <div class="skeleton-text skeleton-subtitle"></div>
+                            </div>
+                        </div>
+                        <div class="skeleton-details">
+                            <div class="skeleton-text skeleton-detail"></div>
+                            <div class="skeleton-text skeleton-detail"></div>
+                        </div>
+                        <div class="skeleton-actions">
+                            <div class="skeleton-button"></div>
+                            <div class="skeleton-button"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="profiles-grid" id="templatesGrid">
                 <!-- Templates will be loaded here -->
             </div>
-            
-            <div class="loading" id="loadingTemplates">Loading templates...</div>
+
             <div class="empty-state" id="emptyTemplatesState" style="display: none;">
                 <div class="empty-icon">📋</div>
                 <h3>NO TEMPLATES FOUND</h3>
@@ -258,10 +395,51 @@
             <div class="content-header">
                 <h2>⏱️ USAGE HISTORY</h2>
             </div>
+
+            <!-- Skeleton Loader for History -->
+            <div class="skeleton-loader" id="skeletonHistory" style="display: none;">
+                <div class="history-list">
+                    <div class="skeleton-history-item">
+                        <div class="skeleton-history-info">
+                            <div class="skeleton-text skeleton-title" style="width: 40%;"></div>
+                            <div class="skeleton-text skeleton-subtitle" style="width: 70%;"></div>
+                        </div>
+                        <div class="skeleton-text skeleton-timestamp"></div>
+                    </div>
+                    <div class="skeleton-history-item">
+                        <div class="skeleton-history-info">
+                            <div class="skeleton-text skeleton-title" style="width: 35%;"></div>
+                            <div class="skeleton-text skeleton-subtitle" style="width: 65%;"></div>
+                        </div>
+                        <div class="skeleton-text skeleton-timestamp"></div>
+                    </div>
+                    <div class="skeleton-history-item">
+                        <div class="skeleton-history-info">
+                            <div class="skeleton-text skeleton-title" style="width: 45%;"></div>
+                            <div class="skeleton-text skeleton-subtitle" style="width: 75%;"></div>
+                        </div>
+                        <div class="skeleton-text skeleton-timestamp"></div>
+                    </div>
+                    <div class="skeleton-history-item">
+                        <div class="skeleton-history-info">
+                            <div class="skeleton-text skeleton-title" style="width: 38%;"></div>
+                            <div class="skeleton-text skeleton-subtitle" style="width: 68%;"></div>
+                        </div>
+                        <div class="skeleton-text skeleton-timestamp"></div>
+                    </div>
+                    <div class="skeleton-history-item">
+                        <div class="skeleton-history-info">
+                            <div class="skeleton-text skeleton-title" style="width: 42%;"></div>
+                            <div class="skeleton-text skeleton-subtitle" style="width: 72%;"></div>
+                        </div>
+                        <div class="skeleton-text skeleton-timestamp"></div>
+                    </div>
+                </div>
+            </div>
+
             <div class="history-list" id="historyList">
                 <!-- History will be loaded here -->
             </div>
-            <div class="loading" id="loadingHistory">Loading history...</div>
         </div>
 
         <!-- Settings Tab -->
@@ -398,6 +576,87 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" id="confirmCancel">CANCEL</button>
                 <button type="button" class="btn btn-danger" id="confirmOk">CONFIRM</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📥 IMPORT PROFILE</h3>
+                <button class="modal-close" id="importModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="import-drop-zone" id="importDropZone">
+                    <div class="drop-zone-content">
+                        <div class="drop-zone-icon">📁</div>
+                        <h3 class="drop-zone-title">DRAG & DROP</h3>
+                        <p class="drop-zone-text">Drop your .cxs file here</p>
+                        <p class="drop-zone-divider">OR</p>
+                        <button type="button" class="btn btn-primary" id="selectFileBtn">
+                            <span class="btn-icon">📂</span>
+                            SELECT FILE
+                        </button>
+                        <input type="file" id="fileInput" accept=".cxs" style="display: none;">
+                    </div>
+                    <div class="drop-zone-overlay" id="dropZoneOverlay">
+                        <div class="drop-zone-overlay-content">
+                            <div class="drop-zone-icon-large">📥</div>
+                            <p>DROP FILE HERE</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="import-progress" id="importProgress" style="display: none;">
+                    <div class="progress-info">
+                        <span class="progress-icon">⏳</span>
+                        <span class="progress-text" id="importProgressText">Processing...</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="importProgressFill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Batch Export Modal -->
+    <div id="batchExportModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📤 BATCH EXPORT PROFILES</h3>
+                <button class="modal-close" id="batchExportModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <div class="export-option-header">
+                        <label class="export-label">
+                            <input type="checkbox" id="selectAllProfiles" class="export-checkbox">
+                            <span class="export-label-text">SELECT ALL PROFILES</span>
+                        </label>
+                    </div>
+                    <div class="export-profiles-list" id="exportProfilesList">
+                        <!-- Profile checkboxes will be populated here -->
+                    </div>
+                </div>
+                <div class="export-settings">
+                    <div class="export-setting">
+                        <label class="export-label">
+                            <input type="checkbox" id="includeSecrets" class="export-checkbox">
+                            <span class="export-label-text">
+                                🔐 INCLUDE API KEYS & SECRETS
+                                <small class="export-hint">Warning: Only enable if sharing with trusted parties</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="batchExportCancelBtn">CANCEL</button>
+                <button type="button" class="btn btn-primary" id="batchExportConfirmBtn">
+                    <span class="btn-spinner" style="display: none;">⏳</span>
+                    <span class="btn-text">EXPORT SELECTED</span>
+                </button>
             </div>
         </div>
     </div>

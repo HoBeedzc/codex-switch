@@ -9,7 +9,7 @@
 - 🔧 配置档管理：创建、编辑、复制、重命名、删除配置
 - 📋 模板系统：内置模板，快速新建配置，支持模板复制和重命名操作
 - 🔄 导入/导出：使用 `.cxs` 文件分享配置，可选择排除敏感信息
-- 🧪 配置测试：验证 API 连通性并测试配置
+- 🧪 **配置测试**：综合测试（连通性&认证、模型可用性、端到端）并自动备份/恢复配置
 - 📝 交互式 CLI：带提示、校验和颜色输出
 - 🌐 Web 界面：在 http://localhost:13500 可视化管理
 - 🔒 安全配置：导出时可选择排除敏感数据
@@ -96,12 +96,13 @@ codex-switch web --no-browser
 codex-switch web --debug
 ```
 
-功能：
+**功能：**
 - 可视化创建与编辑配置
 - 一键切换配置
-- 配置校验与测试
-- 导入/导出
+- 综合测试（连通性&认证、模型可用性、端到端）
+- 支持拖放的导入/导出功能
 - 实时预览配置
+- 使用分析和健康指标仪表板
 
 ### 核心配置管理
 
@@ -132,7 +133,7 @@ codex-switch new empty-profile --empty
 - `-i, --interactive`：强制交互式配置
 - `-m, --model`：AI 模型（gpt-3.5-turbo、gpt-4、gpt-4-turbo、gpt-5 等）
 - `--api-key`：OpenAI API Key
-- `--base-url`：API Base URL（默认：https://api.openai.com/v1）
+- `--base-url`：API Base URL（默认：https://api.codex.com/v1）
 - `--max-tokens`：最大 Token（1-4096）
 - `--temperature`：创造性（0.0-2.0）
 - `--tags`：以逗号分隔的标签
@@ -396,24 +397,48 @@ codex-switch import config.cxs --rename
 ### 配置测试
 
 #### `codex-switch test [profile-name]`
-测试配置与 API 连通性。
+全面测试配置，包括 API 连通性、认证、模型可用性和端到端测试。
+
+**测试阶段：**
+1. **连通性 & 认证测试**：验证 API 端点和 API 密钥有效性（调用 `GET {BaseURL}/models`）
+2. **模型可用性测试**：检查指定模型是否存在（调用 `GET {BaseURL}/models/{model}`，警告级别 - 404 可接受）
+3. **端到端测试**：执行真实的 `codex exec "hi"` 验证完整功能
+
+**重要说明：**
+- 未配置 API Key：仅执行连通性测试（HEAD 请求到 BaseURL），跳过认证和端到端测试
+- 端到端测试需要本地安装 codex CLI（未安装时自动跳过）
+- 测试会临时写入 `~/.codex/auth.json` 和 `~/.codex/config.toml`，完成后自动恢复原配置（异常中断可能残留临时配置）
 
 ```bash
-# 测试当前激活配置
+# 交互式模式 - 选择要测试的配置
 codex-switch test
 
 # 测试指定配置
 codex-switch test my-profile
 
-# 详细输出与调试
+# 详细输出，显示命令执行过程和响应内容
 codex-switch test my-config --verbose
 
-# 测试所有配置
+# 按顺序测试所有配置
 codex-switch test --all
 
-# 自定义超时
+# 测试当前激活的配置
+codex-switch test --current
+
+# 自定义超时时间（默认：30 秒）
 codex-switch test my-profile --timeout 60
+
+# 失败重试机制
+codex-switch test my-profile --retry 3      # 失败时重试 3 次
+codex-switch test my-profile --retry -1     # 无限重试直到成功
+codex-switch test my-profile --retry 0      # 不重试（默认）
 ```
+
+**特性：**
+- 测试期间自动备份和恢复配置
+- API 密钥自动脱敏（测试输出中掩码显示；Web API 显示前 8 + 后 4 位；CLI 列表/查看显示前 4 + 后 4 位）
+- codex CLI 未安装时优雅处理
+- 实时追踪每个测试阶段的耗时
 
 ## 🗂️ 配置存储结构
 
@@ -446,15 +471,11 @@ tags:
 config:
   # 核心 API 配置
   api_key: "sk-your-api-key-here"
-  base_url: "https://api.openai.com/v1"
+  base_url: "https://api.codex.com/v1"
   model: "gpt-5"
-  
-  # 生成参数
-  max_tokens: 4096
-  temperature: 0.8
-  top_p: 0.95
-  frequency_penalty: 0.1
-  presence_penalty: 0.1
+  model_reasoning_effort: "medium"
+  disable_response_storage: false
+  requires_openai_auth: false
 ```
 
 ### 内置模板
@@ -593,16 +614,6 @@ config:
 codex-switch new my-profile --template default
 ```
 
-### 环境变量
-
-通过环境变量设置默认值：
-
-```bash
-export CODEX_SWITCH_API_KEY="your-default-api-key"
-export CODEX_SWITCH_BASE_URL="https://your-custom-endpoint.com"
-export CODEX_SWITCH_MODEL="your-preferred-model"
-```
-
 ## 🔍 API 参考
 
 ### 配置字段
@@ -610,13 +621,11 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 | 字段 | 类型 | 范围/选项 | 说明 | 默认值 |
 |------|------|-----------|------|--------|
 | `api_key` | string | - | OpenAI API Key | - |
-| `base_url` | string | URL | API 端点地址 | https://api.openai.com/v1 |
+| `base_url` | string | URL | API 端点地址 | https://api.codex.com/v1 |
 | `model` | string | 模型名 | AI 模型标识 | gpt-5 |
-| `max_tokens` | integer | 1-4096 | 生成的最大 Token 数 | 2048 |
-| `temperature` | float | 0.0-2.0 | 创造性/随机性 | 0.7 |
-| `top_p` | float | 0.0-1.0 | 核采样参数 | 1.0 |
-| `frequency_penalty` | float | -2.0-2.0 | 频率惩罚 | 0.0 |
-| `presence_penalty` | float | -2.0-2.0 | 存在惩罚 | 0.0 |
+| `model_reasoning_effort` | string | low/medium/high | 模型推理强度 | medium |
+| `disable_response_storage` | boolean | true/false | 禁用响应存储 | false |
+| `requires_openai_auth` | boolean | true/false | 是否需要 OpenAI 认证 | false |
 
 ## 🐛 故障排查
 
@@ -642,8 +651,12 @@ codex-switch test my-profile --verbose
 # 检查 API Key 与地址
 codex-switch view my-profile --config-only
 
-# 检查网络连通性
-curl -I https://api.openai.com/v1/models
+# 检查网络连通性（测试使用 HEAD 到 base_url，然后 GET 到 /models）
+curl -I https://api.codex.com/v1  # HEAD 请求到 base_url
+curl https://api.codex.com/v1/models  # GET 请求用于认证测试
+
+# 注意：某些服务器可能不支持 HEAD 请求
+# 如果 HEAD 失败，可尝试 GET 验证
 ```
 
 #### 3. Web 界面问题

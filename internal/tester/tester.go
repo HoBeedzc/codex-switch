@@ -1,8 +1,13 @@
 package tester
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -154,4 +159,148 @@ func (t *Tester) TestModel(cfg *config.Config) (*TestResult, error) {
 	}
 
 	return result, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+}
+
+// TestEndToEnd tests the configuration by executing a real codex command
+// This temporarily applies the configuration and runs `codex exec "hi"`
+func (t *Tester) TestEndToEnd(cfg *config.Config, verbose bool) (*TestResult, error) {
+	if cfg.BaseURL == "" {
+		return nil, fmt.Errorf("base URL is not configured")
+	}
+
+	if cfg.APIKey == "" {
+		return nil, fmt.Errorf("API key is not configured")
+	}
+
+	// Create a temporary configuration applier to apply test config
+	homeDir, err := os.UserHomeDir()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get home directory: %w", err)
+	}
+
+	codexDir := filepath.Join(homeDir, ".codex")
+	authPath := filepath.Join(codexDir, "auth.json")
+	configPath := filepath.Join(codexDir, "config.toml")
+
+	// Backup current configuration
+	authBackup, _ := os.ReadFile(authPath)
+	configBackup, _ := os.ReadFile(configPath)
+
+	// Ensure we restore configuration no matter what
+	defer func() {
+		if authBackup != nil {
+			os.WriteFile(authPath, authBackup, 0600)
+		}
+		if configBackup != nil {
+			os.WriteFile(configPath, configBackup, 0644)
+		}
+	}()
+
+	// Apply test configuration
+	if err := applyTestConfig(codexDir, cfg); err != nil {
+		return nil, fmt.Errorf("failed to apply test config: %w", err)
+	}
+
+	// Execute codex exec "hi"
+	cmd := exec.Command("codex", "exec", "hi")
+
+	if verbose {
+		fmt.Printf("\n    Command: codex exec \"hi\"\n")
+		fmt.Printf("    Using test config: api_key=***, base_url=%s, model=%s\n", cfg.BaseURL, cfg.Model)
+	}
+
+	// Capture output
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+
+	// Execute command
+	start := time.Now()
+	err = cmd.Run()
+	duration := time.Since(start)
+
+	result := &TestResult{
+		Duration: duration,
+		Body:     stdout.String(),
+	}
+
+	if err != nil {
+		// Check if codex command not found
+		if strings.Contains(err.Error(), "executable file not found") {
+			return result, fmt.Errorf("codex CLI not found in PATH")
+		}
+
+		stderrStr := stderr.String()
+		// Check for common error patterns
+		if strings.Contains(stderrStr, "authentication") || strings.Contains(stderrStr, "unauthorized") {
+			return result, fmt.Errorf("authentication failed")
+		}
+		if strings.Contains(stderrStr, "connection") || strings.Contains(stderrStr, "network") {
+			return result, fmt.Errorf("connection failed: %s", stderrStr)
+		}
+
+		return result, fmt.Errorf("command failed: %w (stderr: %s)", err, stderrStr)
+	}
+
+	return result, nil
+}
+
+// applyTestConfig temporarily applies test configuration to codex files
+func applyTestConfig(codexDir string, cfg *config.Config) error {
+	// Ensure .codex directory exists
+	if err := os.MkdirAll(codexDir, 0700); err != nil {
+		return fmt.Errorf("failed to create .codex directory: %w", err)
+	}
+
+	// Write auth.json
+	authData := map[string]string{
+		"OPENAI_API_KEY": cfg.APIKey,
+	}
+	authBytes, err := json.MarshalIndent(authData, "", "  ")
+	if err != nil {
+		return fmt.Errorf("failed to marshal auth.json: %w", err)
+	}
+
+	authPath := filepath.Join(codexDir, "auth.json")
+	if err := os.WriteFile(authPath, authBytes, 0600); err != nil {
+		return fmt.Errorf("failed to write auth.json: %w", err)
+	}
+
+	// Write config.toml
+	model := cfg.Model
+	if model == "" {
+		model = "gpt-4"
+	}
+
+	reasoningEffort := cfg.ModelReasoningEffort
+	if reasoningEffort == "" {
+		reasoningEffort = "medium"
+	}
+
+	tomlContent := fmt.Sprintf(`model_provider = "test-profile"
+model = %q
+model_reasoning_effort = %q
+disable_response_storage = %t
+requires_openai_auth = %t
+
+[model_providers]
+  [model_providers.test-profile]
+    name = "test-profile"
+    base_url = %q
+    wire_api = "responses"
+    env_key = "OPENAI_API_KEY"
+`,
+		model,
+		reasoningEffort,
+		cfg.DisableResponseStorage,
+		cfg.RequiresOpenAIAuth,
+		cfg.BaseURL,
+	)
+
+	configPath := filepath.Join(codexDir, "config.toml")
+	if err := os.WriteFile(configPath, []byte(tomlContent), 0644); err != nil {
+		return fmt.Errorf("failed to write config.toml: %w", err)
+	}
+
+	return nil
 }

@@ -1,6 +1,6 @@
 {
   "name": "@hobeeliu/codex-switch-dev",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "Development package for codex-switch - A CLI tool for managing Codex configuration profiles",
   "private": true,
   "scripts": {

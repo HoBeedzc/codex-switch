@@ -12,7 +12,7 @@ A powerful CLI tool for managing multiple Codex configuration profiles and seaml
 - 🔧 **Profile Management**: Create, edit, copy, move, and delete Codex configuration profiles
 - 📋 **Template System**: Built-in template for quick profile creation with template copy/rename operations
 - 🔄 **Import/Export**: Share profiles using `.cxs` files with optional secret exclusion
-- 🧪 **Configuration Testing**: Validate API connectivity and test profile configurations
+- 🧪 **Configuration Testing**: Comprehensive testing (connectivity & authentication, model availability, end-to-end) with automatic config backup/restore
 - 📝 **Rich CLI Interface**: Interactive commands with prompts, validation, and colorized output
 - 🌐 **Web Interface**: Visual management interface accessible at http://localhost:13500
 - 🔒 **Secure Configuration**: Handles sensitive data with optional exclusion during export
@@ -102,9 +102,10 @@ codex-switch web --debug
 **Features:**
 - Visual profile creation and editing
 - Easy profile switching with one click
-- Configuration validation and testing
-- Import/export functionality
+- Comprehensive testing (connectivity & authentication, model availability, end-to-end)
+- Import/export functionality with drag-and-drop support
 - Real-time configuration preview
+- Dashboard with usage analytics and health metrics
 
 ### Core Profile Management
 
@@ -135,7 +136,7 @@ codex-switch new empty-profile --empty
 - `-i, --interactive`: Force interactive configuration
 - `-m, --model`: AI model (gpt-3.5-turbo, gpt-4, gpt-4-turbo, gpt-5, etc.)
 - `--api-key`: OpenAI API key
-- `--base-url`: API base URL (default: https://api.openai.com/v1)
+- `--base-url`: API base URL (default: https://api.codex.com/v1)
 - `--max-tokens`: Maximum tokens (1-4096)
 - `--temperature`: Creativity level (0.0-2.0)
 - `--tags`: Comma-separated tags for organization
@@ -399,24 +400,48 @@ codex-switch import config.cxs --rename
 ### Configuration Testing
 
 #### `codex-switch test [profile-name]`
-Test profile configuration and API connectivity.
+Test profile configuration with comprehensive validation including API connectivity, authentication, model availability, and end-to-end testing.
+
+**Testing Stages:**
+1. **Connectivity & Authentication**: Validates API endpoint and API key (calls `GET {BaseURL}/models`)
+2. **Model Availability**: Checks if the specified model exists (calls `GET {BaseURL}/models/{model}`, warning level - 404 is acceptable)
+3. **End-to-End Test**: Executes real `codex exec "hi"` to verify complete functionality
+
+**Important Notes:**
+- Without API Key: Only connectivity test is performed (HEAD request to BaseURL), authentication and end-to-end tests are skipped
+- End-to-end test requires codex CLI installed locally (automatically skipped if not found)
+- Test temporarily writes to `~/.codex/auth.json` and `~/.codex/config.toml`, then automatically restores original configuration (interruptions may leave temporary config)
 
 ```bash
-# Test current active profile
+# Interactive mode - choose profile to test
 codex-switch test
 
 # Test specific profile
 codex-switch test my-profile
 
-# Test with detailed output and debugging
+# Test with detailed output showing command execution and responses
 codex-switch test my-config --verbose
 
-# Test all profiles
+# Test all profiles sequentially
 codex-switch test --all
 
-# Test with custom timeout
+# Test currently active profile
+codex-switch test --current
+
+# Test with custom timeout (default: 30 seconds)
 codex-switch test my-profile --timeout 60
+
+# Test with retry mechanism
+codex-switch test my-profile --retry 3      # Retry 3 times on failure
+codex-switch test my-profile --retry -1     # Infinite retry until success
+codex-switch test my-profile --retry 0      # No retry (default)
 ```
+
+**Features:**
+- Automatic configuration backup and restore during testing
+- API key sanitization in output (masked in test output; Web API shows first 8 + last 4 chars; CLI list/view shows first 4 + last 4 chars)
+- Graceful handling when codex CLI is not installed
+- Real-time duration tracking for each test phase
 
 ### System Management
 
@@ -462,15 +487,11 @@ tags:
 config:
   # Core API Configuration
   api_key: "sk-your-api-key-here"
-  base_url: "https://api.openai.com/v1"
+  base_url: "https://api.codex.com/v1"
   model: "gpt-5"
-  
-  # Generation Parameters
-  max_tokens: 4096
-  temperature: 0.8
-  top_p: 0.95
-  frequency_penalty: 0.1
-  presence_penalty: 0.1
+  model_reasoning_effort: "medium"
+  disable_response_storage: false
+  requires_openai_auth: false
 ```
 
 ### Built-in Templates
@@ -609,16 +630,6 @@ Use custom template:
 codex-switch new my-profile --template default
 ```
 
-### Environment Variables
-
-Set default values using environment variables:
-
-```bash
-export CODEX_SWITCH_API_KEY="your-default-api-key"
-export CODEX_SWITCH_BASE_URL="https://your-custom-endpoint.com"
-export CODEX_SWITCH_MODEL="your-preferred-model"
-```
-
 ## 🔍 API Reference
 
 ### Configuration Fields
@@ -626,13 +637,11 @@ export CODEX_SWITCH_MODEL="your-preferred-model"
 | Field | Type | Range/Options | Description | Default |
 |-------|------|---------------|-------------|---------|
 | `api_key` | string | - | OpenAI API key | - |
-| `base_url` | string | URL | API endpoint URL | https://api.openai.com/v1 |
+| `base_url` | string | URL | API endpoint URL | https://api.codex.com/v1 |
 | `model` | string | Model names | AI model identifier | gpt-5 |
-| `max_tokens` | integer | 1-4096 | Maximum tokens to generate | 2048 |
-| `temperature` | float | 0.0-2.0 | Creativity/randomness level | 0.7 |
-| `top_p` | float | 0.0-1.0 | Nucleus sampling parameter | 1.0 |
-| `frequency_penalty` | float | -2.0-2.0 | Frequency penalty | 0.0 |
-| `presence_penalty` | float | -2.0-2.0 | Presence penalty | 0.0 |
+| `model_reasoning_effort` | string | low/medium/high | Model reasoning effort level | medium |
+| `disable_response_storage` | boolean | true/false | Disable response storage | false |
+| `requires_openai_auth` | boolean | true/false | Whether requires OpenAI authentication | false |
 
 ## 🐛 Troubleshooting
 
@@ -658,8 +667,12 @@ codex-switch test my-profile --verbose
 # Verify API key and endpoint
 codex-switch view my-profile --config-only
 
-# Check network connectivity
-curl -I https://api.openai.com/v1/models
+# Check network connectivity (test uses HEAD to base_url, then GET to /models)
+curl -I https://api.codex.com/v1  # HEAD request to base_url
+curl https://api.codex.com/v1/models  # GET request for authentication test
+
+# Note: Some servers may not support HEAD requests properly
+# If HEAD fails, try GET for verification
 ```
 
 #### 3. Web Interface Issues
