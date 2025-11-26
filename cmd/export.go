@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/hobee/codex-switch/internal/config"
-	"github.com/hobee/codex-switch/internal/exporter"
+	"github.com/HoBeedzc/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/exporter"
 	"github.com/spf13/cobra"
 )
 

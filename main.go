@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/hobee/codex-switch/cmd"
+	"github.com/HoBeedzc/codex-switch/cmd"
 )
 
 func main() {

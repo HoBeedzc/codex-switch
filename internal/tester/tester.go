@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hobee/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/config"
 )
 
 type TestResult struct {
@@ -182,17 +182,52 @@ func (t *Tester) TestEndToEnd(cfg *config.Config, verbose bool) (*TestResult, er
 	authPath := filepath.Join(codexDir, "auth.json")
 	configPath := filepath.Join(codexDir, "config.toml")
 
-	// Backup current configuration
-	authBackup, _ := os.ReadFile(authPath)
-	configBackup, _ := os.ReadFile(configPath)
+	// Check if files existed before testing
+	_, authStatErr := os.Stat(authPath)
+	authExistedBefore := !os.IsNotExist(authStatErr)
+
+	_, configStatErr := os.Stat(configPath)
+	configExistedBefore := !os.IsNotExist(configStatErr)
+
+	// Backup current configuration (only if files exist)
+	// We MUST successfully backup existing files before proceeding,
+	// otherwise we risk permanently losing user configuration
+	var authBackup, configBackup []byte
+	if authExistedBefore {
+		var err error
+		authBackup, err = os.ReadFile(authPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to backup existing auth.json (refusing to proceed to protect user data): %w", err)
+		}
+	}
+	if configExistedBefore {
+		var err error
+		configBackup, err = os.ReadFile(configPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to backup existing config.toml (refusing to proceed to protect user data): %w", err)
+		}
+	}
 
 	// Ensure we restore configuration no matter what
 	defer func() {
-		if authBackup != nil {
-			os.WriteFile(authPath, authBackup, 0600)
+		if authExistedBefore {
+			// File existed before - restore it
+			if authBackup != nil {
+				os.WriteFile(authPath, authBackup, 0600)
+			}
+		} else {
+			// File didn't exist before - delete it if it was created
+			os.Remove(authPath)
 		}
-		if configBackup != nil {
-			os.WriteFile(configPath, configBackup, 0644)
+
+		if configExistedBefore {
+			// File existed before - restore it
+			if configBackup != nil {
+				os.WriteFile(configPath, configBackup, 0644)
+			}
+		} else {
+			// File didn't exist before - delete it if it was created
+			os.Remove(configPath)
 		}
 	}()
 

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hobee/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/config"
 )
 
 func TestSetupManager(t *testing.T) {

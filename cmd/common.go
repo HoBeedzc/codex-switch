@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hobee/codex-switch/internal/config"
-	"github.com/hobee/codex-switch/internal/ui"
+	"github.com/HoBeedzc/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/ui"
 )
 
 // Common setup function used across all commands

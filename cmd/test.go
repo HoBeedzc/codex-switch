@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/fatih/color"
-	"github.com/hobee/codex-switch/internal/config"
-	"github.com/hobee/codex-switch/internal/tester"
-	"github.com/hobee/codex-switch/internal/ui"
+	"github.com/HoBeedzc/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/tester"
+	"github.com/HoBeedzc/codex-switch/internal/ui"
 	"github.com/spf13/cobra"
 )
 
@@ -211,7 +211,7 @@ func testProfileWithRetry(profile *config.Profile, verbose bool, timeout time.Du
 		attempt++
 
 		// Check if we should retry
-		if retry > 0 && attempt >= retry {
+		if retry > 0 && attempt > retry {
 			// Reached max retry attempts
 			fmt.Printf("⚠️  %s\n", yellow(fmt.Sprintf("Test failed after %d attempt(s)", attempt)))
 			return err

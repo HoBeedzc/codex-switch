@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fatih/color"
-	"github.com/hobee/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/config"
 	"github.com/spf13/cobra"
 )
 

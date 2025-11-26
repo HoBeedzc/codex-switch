@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hobee/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/config"
 )
 
 func TestNew(t *testing.T) {

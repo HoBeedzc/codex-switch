@@ -12,6 +12,8 @@ var (
 	Red    = color.New(color.FgRed).SprintFunc()
 	Blue   = color.New(color.FgBlue).SprintFunc()
 	Cyan   = color.New(color.FgCyan).SprintFunc()
+	Bold   = color.New(color.Bold).SprintFunc()
+	Dim    = color.New(color.Faint).SprintFunc()
 )
 
 func Success(message string) {

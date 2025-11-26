@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/hobee/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/config"
 	"gopkg.in/yaml.v3"
 )
 

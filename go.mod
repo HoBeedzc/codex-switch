@@ -1,4 +1,4 @@
-module github.com/hobee/codex-switch
+module github.com/HoBeedzc/codex-switch
 
 go 1.23
 

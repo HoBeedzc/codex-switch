@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hobee/codex-switch/internal/config"
-	"github.com/hobee/codex-switch/internal/templates"
+	"github.com/HoBeedzc/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/templates"
 )
 
 type Server struct {

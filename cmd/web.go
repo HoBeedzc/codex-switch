@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hobee/codex-switch/internal/web"
+	"github.com/HoBeedzc/codex-switch/internal/web"
 	"github.com/spf13/cobra"
 )
 

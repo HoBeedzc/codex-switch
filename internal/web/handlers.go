@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hobee/codex-switch/internal/config"
-	"github.com/hobee/codex-switch/internal/exporter"
-	"github.com/hobee/codex-switch/internal/importer"
-	"github.com/hobee/codex-switch/internal/templates"
-	"github.com/hobee/codex-switch/internal/tester"
+	"github.com/HoBeedzc/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/exporter"
+	"github.com/HoBeedzc/codex-switch/internal/importer"
+	"github.com/HoBeedzc/codex-switch/internal/templates"
+	"github.com/HoBeedzc/codex-switch/internal/tester"
 )
 
 //go:embed assets/*
@@ -277,12 +277,18 @@ func (s *Server) handleUpdateProfile(w http.ResponseWriter, r *http.Request, nam
 		return
 	}
 
-	// Handle API key update - if the received API key looks sanitized, preserve the original
+	// Handle API key update - if only status is provided, preserve the original key
 	if configData, ok := requestData["config"].(map[string]interface{}); ok {
-		if apiKey, ok := configData["api_key"].(string); ok && strings.Contains(apiKey, "...") {
-			// This is a sanitized key being sent back, preserve the original
+		// Check if api_key_status is provided instead of actual key
+		if _, hasStatus := configData["api_key_status"]; hasStatus {
+			// Status field present, preserve the original API key
+			profile.Config.APIKey = existingProfile.Config.APIKey
+		} else if _, keyExists := configData["api_key"]; !keyExists {
+			// api_key field not provided at all, preserve original
+			// (if api_key is provided but empty, allow clearing the key)
 			profile.Config.APIKey = existingProfile.Config.APIKey
 		}
+		// If api_key field is provided (even if empty), use the parsed value to allow clearing
 	}
 
 	// Ensure name matches URL parameter
@@ -611,6 +617,7 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Test 3: End-to-end test with codex CLI
+	hasSkippedTests := false
 	if profile.Config.APIKey != "" {
 		e2eResult, err := profileTester.TestEndToEnd(&profile.Config, false)
 		if err != nil {
@@ -621,6 +628,7 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 					"skipped": true,
 					"warning": "codex CLI not found in PATH",
 				}
+				hasSkippedTests = true
 			} else {
 				result["tests"].(map[string]interface{})["end_to_end"] = map[string]interface{}{
 					"success": false,
@@ -650,7 +658,11 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result["success"] = true
-	result["message"] = "All tests passed"
+	if hasSkippedTests {
+		result["message"] = "Tests passed (some tests skipped)"
+	} else {
+		result["message"] = "All tests passed"
+	}
 
 	s.writeSuccess(w, "Test completed successfully", result)
 }
@@ -801,13 +813,12 @@ func (s *Server) sanitizeConfig(cfg config.Config) map[string]interface{} {
 		"disable_response_storage": cfg.DisableResponseStorage,
 	}
 
-	// Sanitize API key - show only first 8 and last 4 characters
+	// Enhanced security: only show whether API key is set or not
+	// Never expose any part of the actual key
 	if cfg.APIKey != "" {
-		if len(cfg.APIKey) > 12 {
-			result["api_key"] = cfg.APIKey[:8] + "..." + cfg.APIKey[len(cfg.APIKey)-4:]
-		} else {
-			result["api_key"] = strings.Repeat("*", len(cfg.APIKey))
-		}
+		result["api_key_status"] = "set"
+	} else {
+		result["api_key_status"] = "not_set"
 	}
 
 	return result
@@ -1028,12 +1039,18 @@ func (s *Server) handleUpdateTemplate(w http.ResponseWriter, r *http.Request, na
 		return
 	}
 
-	// Handle API key update - if the received API key looks sanitized, preserve the original
+	// Handle API key update - if only status is provided, preserve the original key
 	if configData, ok := requestData["config"].(map[string]interface{}); ok {
-		if apiKey, ok := configData["api_key"].(string); ok && strings.Contains(apiKey, "...") {
-			// This is a sanitized key being sent back, preserve the original
+		// Check if api_key_status is provided instead of actual key
+		if _, hasStatus := configData["api_key_status"]; hasStatus {
+			// Status field present, preserve the original API key
+			template.Config.APIKey = existingTemplate.Config.APIKey
+		} else if _, keyExists := configData["api_key"]; !keyExists {
+			// api_key field not provided at all, preserve original
+			// (if api_key is provided but empty, allow clearing the key)
 			template.Config.APIKey = existingTemplate.Config.APIKey
 		}
+		// If api_key field is provided (even if empty), use the parsed value to allow clearing
 	}
 
 	// Ensure name matches URL parameter

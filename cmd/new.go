@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/hobee/codex-switch/internal/config"
-	"github.com/hobee/codex-switch/internal/templates"
-	"github.com/hobee/codex-switch/internal/ui"
+	"github.com/HoBeedzc/codex-switch/internal/config"
+	"github.com/HoBeedzc/codex-switch/internal/templates"
+	"github.com/HoBeedzc/codex-switch/internal/ui"
 	"github.com/spf13/cobra"
 )
 

@@ -6,7 +6,8 @@
     "codex-switch": "./bin/codex-switch.js"
   },
   "scripts": {
-    "postinstall": "node scripts/postinstall.js"
+    "postinstall": "node scripts/postinstall.js",
+    "preuninstall": "node scripts/preuninstall.js"
   },
   "optionalDependencies": {
     "@hobeeliu/codex-switch-darwin-x64": "0.0.0",
