@@ -47,7 +47,7 @@ func runWebCommand(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create web server
-	server, err := web.NewServer(manager, webHost, webPort, debugMode)
+	server, err := web.NewServer(manager, webHost, webPort, debugMode, Version)
 	if err != nil {
 		return fmt.Errorf("failed to create web server: %w", err)
 	}

@@ -182,12 +182,29 @@ func (t *Tester) TestEndToEnd(cfg *config.Config, verbose bool) (*TestResult, er
 	authPath := filepath.Join(codexDir, "auth.json")
 	configPath := filepath.Join(codexDir, "config.toml")
 
-	// Check if files existed before testing
-	_, authStatErr := os.Stat(authPath)
+	// Check if files existed before testing and capture their permissions
+	// We use !os.IsNotExist() to be safe: if stat fails for any reason other than
+	// "file not found" (e.g., permission denied), we treat the file as existing.
+	// This prevents accidentally deleting files we couldn't read.
+	authStat, authStatErr := os.Stat(authPath)
 	authExistedBefore := !os.IsNotExist(authStatErr)
+	var authOriginalMode os.FileMode
+	if authStatErr == nil {
+		authOriginalMode = authStat.Mode()
+	} else if authExistedBefore {
+		// File exists but we can't stat it (e.g., permission denied) - refuse to proceed
+		return nil, fmt.Errorf("cannot stat %s (refusing to proceed to protect user data): %w", authPath, authStatErr)
+	}
 
-	_, configStatErr := os.Stat(configPath)
+	configStat, configStatErr := os.Stat(configPath)
 	configExistedBefore := !os.IsNotExist(configStatErr)
+	var configOriginalMode os.FileMode
+	if configStatErr == nil {
+		configOriginalMode = configStat.Mode()
+	} else if configExistedBefore {
+		// File exists but we can't stat it (e.g., permission denied) - refuse to proceed
+		return nil, fmt.Errorf("cannot stat %s (refusing to proceed to protect user data): %w", configPath, configStatErr)
+	}
 
 	// Backup current configuration (only if files exist)
 	// We MUST successfully backup existing files before proceeding,
@@ -211,9 +228,9 @@ func (t *Tester) TestEndToEnd(cfg *config.Config, verbose bool) (*TestResult, er
 	// Ensure we restore configuration no matter what
 	defer func() {
 		if authExistedBefore {
-			// File existed before - restore it
+			// File existed before - restore it with original permissions
 			if authBackup != nil {
-				os.WriteFile(authPath, authBackup, 0600)
+				os.WriteFile(authPath, authBackup, authOriginalMode)
 			}
 		} else {
 			// File didn't exist before - delete it if it was created
@@ -221,9 +238,9 @@ func (t *Tester) TestEndToEnd(cfg *config.Config, verbose bool) (*TestResult, er
 		}
 
 		if configExistedBefore {
-			// File existed before - restore it
+			// File existed before - restore it with original permissions
 			if configBackup != nil {
-				os.WriteFile(configPath, configBackup, 0644)
+				os.WriteFile(configPath, configBackup, configOriginalMode)
 			}
 		} else {
 			// File didn't exist before - delete it if it was created

@@ -9,7 +9,7 @@
     <title>🎮 Codex Switch - Pixel Dashboard</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="stylesheet" href="/styles.css?v=__CACHE_BUSTER__">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="/charts.js?v=__CACHE_BUSTER__"></script>
 </head>
 <body>
     <!-- Header -->
@@ -19,6 +19,7 @@
                 <h1 class="logo">
                     <span class="logo-icon">🎮</span>
                     CODEX SWITCH
+                    <span class="version-badge" id="versionBadge" title="Current version">v--</span>
                 </h1>
                 <div class="current-profile" id="currentProfile">
                     <span class="current-label">Active:</span>
@@ -173,6 +174,10 @@
                     <button class="btn btn-primary" id="newProfileBtn">
                         <span class="btn-icon">➕</span>
                         NEW PROFILE
+                    </button>
+                    <button class="btn btn-secondary" id="testAllBtn">
+                        <span class="btn-icon">🧪</span>
+                        TEST ALL
                     </button>
                     <button class="btn btn-secondary" id="importBtn">
                         <span class="btn-icon">📥</span>

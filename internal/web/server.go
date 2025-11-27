@@ -1,14 +1,17 @@
 package web
 
 import (
+	"compress/gzip"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HoBeedzc/codex-switch/internal/config"
@@ -22,6 +25,7 @@ type Server struct {
 	debug           bool
 	csrfToken       string
 	allowedPort     string
+	version         string
 }
 
 type APIResponse struct {
@@ -31,7 +35,7 @@ type APIResponse struct {
 	Error   string      `json:"error,omitempty"`
 }
 
-func NewServer(manager *config.Manager, host string, port int, debug bool) (*Server, error) {
+func NewServer(manager *config.Manager, host string, port int, debug bool, version string) (*Server, error) {
 	if manager == nil {
 		return nil, fmt.Errorf("manager cannot be nil")
 	}
@@ -55,6 +59,7 @@ func NewServer(manager *config.Manager, host string, port int, debug bool) (*Ser
 		debug:           debug,
 		csrfToken:       csrfToken,
 		allowedPort:     fmt.Sprintf("%d", port),
+		version:         version,
 	}
 
 	// Setup HTTP server
@@ -63,7 +68,7 @@ func NewServer(manager *config.Manager, host string, port int, debug bool) (*Ser
 
 	s.server = &http.Server{
 		Addr:         fmt.Sprintf("%s:%d", host, port),
-		Handler:      s.corsMiddleware(s.loggingMiddleware(mux)),
+		Handler:      s.gzipMiddleware(s.securityMiddleware(s.corsMiddleware(s.loggingMiddleware(mux)))),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -96,6 +101,7 @@ func (s *Server) setupRoutes(mux *http.ServeMux) {
 
 	// API endpoints
 	mux.HandleFunc("/api/csrf-token", s.handleCSRFToken)
+	mux.HandleFunc("/api/version", s.handleVersion)
 	mux.HandleFunc("/api/profiles", s.handleProfiles)
 	mux.HandleFunc("/api/profiles/", s.handleProfilesWithName)
 	mux.HandleFunc("/api/templates", s.handleTemplates)
@@ -106,6 +112,87 @@ func (s *Server) setupRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/test/", s.handleTest)
 	mux.HandleFunc("/api/import", s.handleImport)
 	mux.HandleFunc("/api/export/", s.handleExport)
+}
+
+// gzipResponseWriter wraps http.ResponseWriter to provide gzip compression
+type gzipResponseWriter struct {
+	io.Writer
+	http.ResponseWriter
+}
+
+func (w gzipResponseWriter) Write(b []byte) (int, error) {
+	return w.Writer.Write(b)
+}
+
+// gzip writer pool for reuse
+var gzipWriterPool = sync.Pool{
+	New: func() interface{} {
+		return gzip.NewWriter(nil)
+	},
+}
+
+func (s *Server) gzipMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Check if client accepts gzip encoding
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			next.ServeHTTP(w, r)
+			return
+		}
+
+		// Skip compression for already compressed formats
+		lastDot := strings.LastIndex(r.URL.Path, ".")
+		if lastDot != -1 {
+			ext := r.URL.Path[lastDot:]
+			if ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".gif" || ext == ".ico" || ext == ".woff" || ext == ".woff2" {
+				next.ServeHTTP(w, r)
+				return
+			}
+		}
+
+		// Set gzip encoding header
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Set("Vary", "Accept-Encoding")
+
+		// Get gzip writer from pool
+		gz := gzipWriterPool.Get().(*gzip.Writer)
+		defer gzipWriterPool.Put(gz)
+		
+		gz.Reset(w)
+		defer gz.Close()
+
+		gzw := gzipResponseWriter{Writer: gz, ResponseWriter: w}
+		next.ServeHTTP(gzw, r)
+	})
+}
+
+func (s *Server) securityMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Set security headers
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("X-XSS-Protection", "1; mode=block")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		
+		// Content Security Policy - restrictive but allows necessary resources
+		csp := "default-src 'self'; " +
+			"script-src 'self' 'unsafe-inline'; " +
+			"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+			"font-src 'self' https://fonts.gstatic.com; " +
+			"img-src 'self' data:; " +
+			"connect-src 'self'; " +
+			"frame-ancestors 'none'; " +
+			"base-uri 'self'; " +
+			"form-action 'self'"
+		w.Header().Set("Content-Security-Policy", csp)
+		
+		// Strict Transport Security (for HTTPS, but won't harm on HTTP)
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		
+		// Permissions Policy (formerly Feature Policy)
+		w.Header().Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+		
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) corsMiddleware(next http.Handler) http.Handler {

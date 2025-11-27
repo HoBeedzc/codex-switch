@@ -36,6 +36,82 @@ func (s *Server) handleCSRFToken(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(response)
 }
 
+// handleVersion returns version info and checks for updates
+func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		s.writeError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
+
+	currentVersion := s.version
+	latestVersion := ""
+	hasUpdate := false
+	updateChecked := false
+
+	// First check cached version (instant, no network)
+	cachedVersion := s.manager.GetCachedLatestVersion()
+	if cachedVersion != "" {
+		latestVersion = cachedVersion
+		hasUpdate = compareVersions(currentVersion, cachedVersion) < 0
+		updateChecked = true
+	}
+
+	// If cache is expired, check for updates (with network)
+	if s.manager.ShouldCheckUpdate() {
+		newLatest, newHasUpdate, err := s.manager.CheckForUpdate(currentVersion)
+		if err == nil {
+			latestVersion = newLatest
+			hasUpdate = newHasUpdate
+			updateChecked = true
+		}
+	}
+
+	data := map[string]interface{}{
+		"current_version": currentVersion,
+		"latest_version":  latestVersion,
+		"has_update":      hasUpdate,
+		"update_checked":  updateChecked,
+	}
+
+	s.writeSuccess(w, "Version info retrieved successfully", data)
+}
+
+// compareVersions compares two version strings and returns:
+// -1 if v1 < v2 (v2 is newer)
+//
+//	0 if v1 == v2 (same version)
+//	1 if v1 > v2 (v1 is newer)
+func compareVersions(v1, v2 string) int {
+	v1 = trimVersionPrefix(v1)
+	v2 = trimVersionPrefix(v2)
+
+	v1Parts := parseVersion(v1)
+	v2Parts := parseVersion(v2)
+
+	for i := 0; i < 3; i++ {
+		if v1Parts[i] < v2Parts[i] {
+			return -1
+		}
+		if v1Parts[i] > v2Parts[i] {
+			return 1
+		}
+	}
+	return 0
+}
+
+func trimVersionPrefix(v string) string {
+	if len(v) > 0 && v[0] == 'v' {
+		return v[1:]
+	}
+	return v
+}
+
+func parseVersion(v string) [3]int {
+	var parts [3]int
+	fmt.Sscanf(v, "%d.%d.%d", &parts[0], &parts[1], &parts[2])
+	return parts
+}
+
 // handleStatic serves static files
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
@@ -341,7 +417,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		"current_profile": currentProfile,
 		"total_profiles":  len(profiles),
 		"timestamp":       time.Now(),
-		"version":         "1.0.0",
+		"version":         s.version,
 	}
 
 	s.writeSuccess(w, "State retrieved successfully", state)

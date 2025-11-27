@@ -10,7 +10,7 @@ import (
 )
 
 // Version is the current version of codex-switch
-const Version = "1.1.0"
+const Version = "1.1.1"
 
 var rootCmd = &cobra.Command{
 	Use:   "codex-switch",
@@ -48,8 +48,9 @@ func checkForUpdateInBackground() {
 	currentVersion := Version
 
 	// First, check cached version (instant, no network)
+	// compareVersions returns -1 if currentVersion < cachedVersion (i.e., update available)
 	cachedVersion := manager.GetCachedLatestVersion()
-	if cachedVersion != "" && isNewerVersion(currentVersion, cachedVersion) {
+	if cachedVersion != "" && compareVersions(currentVersion, cachedVersion) < 0 {
 		printUpdateNotice(currentVersion, cachedVersion)
 		return
 	}
@@ -75,24 +76,28 @@ func printUpdateNotice(currentVersion, latestVersion string) {
 	fmt.Fprintln(os.Stderr)
 }
 
-// isNewerVersion checks if latestVersion is newer than currentVersion
-func isNewerVersion(current, latest string) bool {
+// compareVersions compares two version strings and returns:
+//
+//	-1 if v1 < v2 (v2 is newer)
+//	 0 if v1 == v2 (same version)
+//	 1 if v1 > v2 (v1 is newer)
+func compareVersions(v1, v2 string) int {
 	// Simple version comparison
-	current = trimVersionPrefix(current)
-	latest = trimVersionPrefix(latest)
+	v1 = trimVersionPrefix(v1)
+	v2 = trimVersionPrefix(v2)
 
-	currentParts := parseVersion(current)
-	latestParts := parseVersion(latest)
+	v1Parts := parseVersion(v1)
+	v2Parts := parseVersion(v2)
 
 	for i := 0; i < 3; i++ {
-		if latestParts[i] > currentParts[i] {
-			return true
+		if v1Parts[i] < v2Parts[i] {
+			return -1
 		}
-		if latestParts[i] < currentParts[i] {
-			return false
+		if v1Parts[i] > v2Parts[i] {
+			return 1
 		}
 	}
-	return false
+	return 0
 }
 
 func trimVersionPrefix(v string) string {

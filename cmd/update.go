@@ -75,8 +75,8 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 	// Update cache after successful check
 	manager.CheckForUpdate(currentVersion)
 
-	// Compare versions
-	if !isNewerVersion(currentVersion, latestVersion) {
+	// Compare versions: if currentVersion >= latestVersion, no update needed
+	if compareVersions(currentVersion, latestVersion) >= 0 {
 		ui.Success(fmt.Sprintf("You are already on the latest version (%s)", currentVersion))
 		return nil
 	}
